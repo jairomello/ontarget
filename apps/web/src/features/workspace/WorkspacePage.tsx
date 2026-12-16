@@ -7,6 +7,7 @@ import { useUiStore } from "../../store/uiStore";
 import { TaskForm } from "../details/TaskForm";
 import { GanttView } from "../gantt/GanttView";
 import { TaskSheet } from "../tasksheet/TaskSheet";
+import { TeamPanel } from "../team/TeamPanel";
 import { Timeline } from "../timeline/Timeline";
 import { useProjectSync } from "./useProjectSync";
 import styles from "./WorkspacePage.module.css";
@@ -242,7 +243,7 @@ export function WorkspacePage() {
       {activeView !== "task_sheet" && (
         <section className={styles.gantt} data-testid="gantt-slot" aria-label="Painel de visualização">
           {activeView === "team" ? (
-            <p className={styles.placeholder}>Painel de equipe</p>
+            <TeamPanel embedded />
           ) : (
             // Gantt e Tracking Gantt: o mesmo gráfico, com a visão de Controle
             // acrescentando as barras fantasma da baseline (specs/tracking)

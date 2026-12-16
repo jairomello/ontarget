@@ -177,9 +177,9 @@ export function labelFor(value: number, unit: DisplayUnit): string {
     case "day":
       return String(date.getUTCDate());
     case "week": {
-      const end = addUnit(value, "week") - DAY_MS;
-      const end_date = new Date(end);
-      return `${new Date(value).getUTCDate()}/${end_date.getUTCMonth() + 1}`;
+      // rótulo pela data de início da semana (dd/mm), sempre em ordem
+      // cronológica — antes usava o dia do início com o mês do fim
+      return `${new Date(value).getUTCDate()}/${new Date(value).getUTCMonth() + 1}`;
     }
     case "month":
       return MONTH_NAMES[date.getUTCMonth()]!;

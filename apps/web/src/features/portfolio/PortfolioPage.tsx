@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { PROJECT_TEMPLATES } from "@ontarget/core";
 import { api, formatDate, formatDateTime, type ProjectSummary } from "../../lib/api";
+import { useAuth } from "../auth/AuthContext";
+import { ShareDialog } from "../sharing/ShareDialog";
 import styles from "./PortfolioPage.module.css";
 
 type SortKey = "updated" | "name" | "start";
@@ -17,6 +19,7 @@ const UNDO_WINDOW_MS = 10_000;
 
 export function PortfolioPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -31,16 +34,19 @@ export function PortfolioPage() {
 
   const [undoTarget, setUndoTarget] = useState<ProjectSummary | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Escopo do portfólio (specs/sharing): todos, meus ou compartilhados. */
+  const [scope, setScope] = useState<"all" | "mine" | "shared">("all");
+  const [shareTarget, setShareTarget] = useState<{ id: string; name: string } | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const body = await api.listProjects(showArchived);
+      const body = await api.listProjects(showArchived, scope);
       setProjects(body.projects);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Falha ao carregar os projetos");
     }
-  }, [showArchived]);
+  }, [showArchived, scope]);
 
   useEffect(() => {
     void load();
@@ -166,6 +172,18 @@ export function PortfolioPage() {
 
           <select
             className={styles.sortSelect}
+            data-testid="portfolio-scope"
+            aria-label="Escopo dos projetos"
+            value={scope}
+            onChange={(e) => setScope(e.target.value as "all" | "mine" | "shared")}
+          >
+            <option value="all">Meus e compartilhados</option>
+            <option value="mine">Só meus</option>
+            <option value="shared">Compartilhados comigo</option>
+          </select>
+
+          <select
+            className={styles.sortSelect}
             data-testid="portfolio-sort"
             aria-label="Ordenar projetos"
             value={sort}
@@ -187,6 +205,17 @@ export function PortfolioPage() {
             />
             Arquivados
           </label>
+
+          {user?.role === "admin" && (
+            <button
+              type="button"
+              className={styles.ghostButton}
+              data-testid="admin-open"
+              onClick={() => navigate("/admin")}
+            >
+              Administração
+            </button>
+          )}
 
           <button
             type="button"
@@ -307,6 +336,15 @@ export function PortfolioPage() {
                     {project.name}
                   </Link>
                   {project.archived === 1 && <span className={styles.badge}>Arquivado</span>}
+                  {project.owner_id && project.owner_id !== user?.id && (
+                    <span className={styles.badge} data-testid="project-shared">
+                      {project.member_role === "viewer"
+                        ? "Compartilhado · Leitor"
+                        : project.member_role === "editor"
+                          ? "Compartilhado · Editor"
+                          : `De ${project.owner_name ?? "outro usuário"}`}
+                    </span>
+                  )}
                 </div>
 
                 <p className={styles.period}>
@@ -351,6 +389,18 @@ export function PortfolioPage() {
                 </dl>
 
                 <div className={styles.cardActions}>
+                  {(project.owner_id === user?.id || user?.role === "admin") && (
+                    <button
+                      type="button"
+                      className={styles.ghostButton}
+                      data-testid="project-share"
+                      onClick={() =>
+                        setShareTarget({ id: project.project_id, name: project.name })
+                      }
+                    >
+                      Compartilhar
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={styles.ghostButton}
@@ -365,18 +415,28 @@ export function PortfolioPage() {
                   >
                     {project.archived === 1 ? "Restaurar" : "Arquivar"}
                   </button>
-                  <button
-                    type="button"
-                    className={styles.dangerButton}
-                    onClick={() => void handleDelete(project)}
-                  >
-                    Excluir
-                  </button>
+                  {(project.owner_id === user?.id || user?.role === "admin") && (
+                    <button
+                      type="button"
+                      className={styles.dangerButton}
+                      onClick={() => void handleDelete(project)}
+                    >
+                      Excluir
+                    </button>
+                  )}
                 </div>
               </div>
             </li>
           ))}
         </ul>
+      )}
+
+      {shareTarget && (
+        <ShareDialog
+          projectId={shareTarget.id}
+          projectName={shareTarget.name}
+          onClose={() => setShareTarget(null)}
+        />
       )}
 
       {undoTarget && (

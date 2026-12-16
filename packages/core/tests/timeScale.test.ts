@@ -7,6 +7,7 @@ import {
   clampZoom,
   createTimeScale,
   displayUnitFor,
+  labelFor,
   startOfUnit,
 } from "../src/gantt/timeScale";
 

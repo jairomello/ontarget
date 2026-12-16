@@ -39,6 +39,12 @@
   color: var(--fg-muted);
 }
 
+.subheading {
+  margin: var(--sp-4) 0 var(--sp-2);
+  font-size: var(--text-sm);
+  color: var(--fg-default);
+}
+
 .row {
   display: flex;
   gap: var(--sp-4);

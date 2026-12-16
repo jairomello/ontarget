@@ -7,15 +7,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   padding: 0;
-  border: 1px solid var(--brand-chip-border);
-  border-radius: var(--radius-pill);
-  background: var(--brand-chip);
-  color: var(--brand-fg);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--accent-fg);
+  color: var(--accent);
   cursor: pointer;
   overflow: hidden;
+  transition: border-color var(--duration-fast) var(--ease-out);
+}
+
+.trigger:hover {
+  border-color: color-mix(in srgb, var(--accent-fg) 55%, transparent);
 }
 
 .trigger:focus-visible {

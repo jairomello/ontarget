@@ -147,19 +147,6 @@ export function ProfileMenu() {
               </select>
             </label>
 
-            <label className={styles.quickField}>
-              <span>Densidade</span>
-              <select
-                data-testid="density-select"
-                value={appearance.density}
-                onChange={(event) => void persist({ density: event.target.value })}
-              >
-                <option value="compact">Compacta</option>
-                <option value="comfortable">Confortável</option>
-                <option value="wide">Ampla</option>
-              </select>
-            </label>
-
             <div className={styles.quickPalettes} role="radiogroup" aria-label="Paleta de cor">
               {PALETTES.map((palette) => (
                 <button
@@ -181,9 +168,24 @@ export function ProfileMenu() {
 
           <div className={styles.separator} role="separator" />
 
+          {user.role === "admin" && (
+            <button
+              ref={(node) => {
+                itemRefs.current[0] = node;
+              }}
+              type="button"
+              role="menuitem"
+              data-testid="profile-menu-admin"
+              className={styles.item}
+              onClick={() => go("/admin")}
+            >
+              Administração
+            </button>
+          )}
+
           <button
             ref={(node) => {
-              itemRefs.current[0] = node;
+              itemRefs.current[1] = node;
             }}
             type="button"
             role="menuitem"
@@ -192,19 +194,6 @@ export function ProfileMenu() {
             onClick={() => go("/conta")}
           >
             Conta e preferências
-          </button>
-
-          <button
-            ref={(node) => {
-              itemRefs.current[1] = node;
-            }}
-            type="button"
-            role="menuitem"
-            data-testid="profile-menu-keys"
-            className={styles.item}
-            onClick={() => go("/conta#chaves")}
-          >
-            Chaves de API (MCP)
           </button>
 
           <div className={styles.separator} role="separator" />

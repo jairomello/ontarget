@@ -149,7 +149,12 @@ test("ribbon: abas funcionais e ordenação por botão, tecla e arraste", async 
 
   await page.getByTestId("ribbon-tab-ver").click();
 
-  /* --- toggle do caminho crítico (ligado por padrão) ---------------------- */
+  /* --- toggle do caminho crítico (desligado por padrão) ------------------- */
+  await expect(page.getByTestId("ribbon-critical")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator('[data-testid="gantt-bar"][data-critical]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="task-row"][data-critical]')).toHaveCount(0);
+
+  await page.getByTestId("ribbon-critical").click();
   await expect(page.getByTestId("ribbon-critical")).toHaveAttribute("aria-pressed", "true");
   expect(
     await page.locator('[data-testid="gantt-bar"][data-critical]').count(),
@@ -163,9 +168,6 @@ test("ribbon: abas funcionais e ordenação por botão, tecla e arraste", async 
   await expect(page.locator('[data-testid="gantt-bar"][data-critical]')).toHaveCount(0);
   await expect(page.locator('[data-testid="task-row"][data-critical]')).toHaveCount(0);
 
-  await page.getByTestId("ribbon-critical").click();
-  await expect(page.locator('[data-testid="gantt-bar"][data-critical]').first()).toBeVisible();
-
   /* --- painéis pela aba Ver ---------------------------------------------- */
   await page.getByTestId("ribbon-filters").click();
   await expect(page.getByTestId("filters-panel")).toBeVisible();
@@ -178,11 +180,17 @@ test("ribbon: abas funcionais e ordenação por botão, tecla e arraste", async 
   await expect(page.getByTestId("theme-select")).toHaveValue("dark");
   await page.keyboard.press("Escape");
 
-  // Clicar fora fecha o menu, então reabre para ler a densidade.
-  await page.getByTestId("ribbon-density-compact").click();
-  await page.getByTestId("profile-menu").click();
-  await expect(page.getByTestId("density-select")).toHaveValue("compact");
-  await page.keyboard.press("Escape");
+  /* --- estilo das barras do Gantt (padrão Plano, com persistência) ------- */
+  await expect(page.getByTestId("gantt-style-flat")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("gantt-style-layers").click();
+  await expect(page.getByTestId("gantt-style-layers")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("gantt-style-flat")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("html")).toHaveAttribute("data-gantt-style", "layers");
+
+  await page.reload();
+  await page.getByTestId("ribbon-tab-formatar").click();
+  await expect(page.locator("html")).toHaveAttribute("data-gantt-style", "layers");
+  await expect(page.getByTestId("gantt-style-layers")).toHaveAttribute("aria-pressed", "true");
 
   expect(errors).toEqual([]);
 });

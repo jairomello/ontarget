@@ -210,7 +210,13 @@ test("acessibilidade: teclado, papéis ARIA, contraste e movimento reduzido", as
   const reducedDuration = await bar.evaluate(
     (element) => getComputedStyle(element).transitionDuration,
   );
-  expect(reducedDuration).toBe("0s"); // tokens zerados (specs/ui-shell)
+  // tokens zerados (specs/ui-shell); a barra tem mais de uma propriedade em transição
+  expect(
+    reducedDuration
+      .split(",")
+      .map((value) => value.trim())
+      .every((value) => value === "0s"),
+  ).toBe(true);
   await page.emulateMedia({ reducedMotion: "no-preference" });
 
   /* --- 5. impressão acionada pelo teclado --------------------------------- */

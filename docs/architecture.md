@@ -641,7 +641,7 @@ Todas as ações passam por um **comando** (ver §10) → undo funciona para cad
 domainStore    // entidades normalizadas: tasks, links, resources, assignments, baselines…
                // ÚNICO dono do estado editável · undoável · serializável
 computedStore  // schedule result, caches de geometria, resumos do portfólio
-uiStore        // seleção, foco (grid|gantt), collapsed: Set<TaskId>, view ativa, zoom, tema, densidade, painéis
+uiStore        // seleção, foco (grid|gantt), collapsed: Set<TaskId>, view ativa, zoom, tema, painéis
 historyStore   // pilha de {patch, inversePatch} (limitada a 100 passos)
 ```
 
@@ -736,7 +736,7 @@ Drizzle transaction → SQLite → dirty.clear()
 | Contrato | `bun test` | rotas Hono com SQLite em memória (`:memory:`) |
 | Componente | `bun test` + happy-dom | células da grade, timeScale, geometry |
 | Comandos/teclado | `bun test` | keymap → comando, guarda de modo de edição, invariantes de `core/wbs` (§7.6) |
-| Visual | Playwright screenshots | Gantt em 6 presets de zoom × 2 temas × 2 densidades |
+| Visual | Playwright screenshots | Gantt em 6 presets de zoom × 2 temas |
 | E2E | Playwright | criar projeto → estruturar WBS por teclado (PRD §8.1) → vincular → baseline → tracking → PDF |
 | Performance | Playwright + `performance.measure` | budget de 8 ms/frame e 300 ms de CPM |
 

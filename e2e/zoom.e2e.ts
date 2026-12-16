@@ -119,10 +119,22 @@ test("presets, slider e ajustes de escala", async ({ page, request }) => {
   await expect.poll(async () => Number(await gantt.getAttribute("data-zoom"))).toBe(2);
 
   // --- slider --------------------------------------------------------------
+  // a posição do cursor reflete o zoom: 700/1000 da faixa logarítmica
   await page.getByTestId("zoom-slider").fill("700");
   const fromSlider = Number(await gantt.getAttribute("data-zoom"));
-  expect(fromSlider).toBeGreaterThan(2);
+  const expectedFromSlider = Math.exp(
+    Math.log(1.5) + (700 / 1000) * (Math.log(4000) - Math.log(1.5)),
+  );
+  expect(Math.abs(fromSlider - expectedFromSlider)).toBeLessThan(2);
   await expect(page.getByTestId("zoom-value")).toContainText("px/dia");
+
+  // e o cursor acompanha o zoom do gráfico nos presets
+  await page.getByTestId("zoom-preset").selectOption("days");
+  await expect.poll(async () => Number(await gantt.getAttribute("data-zoom"))).toBe(150);
+  const expectedPosition = Math.round(
+    ((Math.log(150) - Math.log(1.5)) / (Math.log(4000) - Math.log(1.5))) * 1000,
+  );
+  await expect(page.getByTestId("zoom-slider")).toHaveValue(String(expectedPosition));
 
   // --- ajustar ao projeto (Ctrl+0) -----------------------------------------
   await page.getByTestId("gantt").focus();

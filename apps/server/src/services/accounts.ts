@@ -89,10 +89,23 @@ export function getUserByEmail(db: Db, email: string): t.User | undefined {
     .get();
 }
 
+/** Todos os usuários da instalação, em ordem alfabética (specs/admin). */
+export function listUsers(db: Db): t.User[] {
+  return db.select().from(t.users).all().sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Papéis válidos da plataforma (specs/admin — "Papéis e permissões"). */
+export const USER_ROLES = ["admin", "member"] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export function isUserRole(value: unknown): value is UserRole {
+  return typeof value === "string" && (USER_ROLES as readonly string[]).includes(value);
+}
+
 /** Cria a conta; e-mail duplicado vira `AccountsError` (índice único). */
 export async function createUser(
   db: Db,
-  input: { email: string; name: string; password: string },
+  input: { email: string; name: string; password: string; role?: UserRole },
 ): Promise<t.User> {
   const email = normalizeEmail(input.email);
   if (email === "") throw new AccountsError("invalid_name", "Informe um e-mail");
@@ -106,10 +119,62 @@ export async function createUser(
 
   const inserted = db
     .insert(t.users)
-    .values({ id: newId(), email, name, passwordHash, createdAt: now, updatedAt: now })
+    .values({
+      id: newId(),
+      email,
+      name,
+      passwordHash,
+      role: input.role ?? "admin",
+      createdAt: now,
+      updatedAt: now,
+    })
     .returning()
     .get();
   return inserted;
+}
+
+/** Troca o papel do usuário (specs/admin — "Papéis e permissões"). */
+export function updateUserRole(db: Db, id: string, role: UserRole): t.User | undefined {
+  return db
+    .update(t.users)
+    .set({ role, updatedAt: Date.now() })
+    .where(eq(t.users.id, id))
+    .returning()
+    .get();
+}
+
+/**
+ * Edição administrativa do usuário (specs/admin — "Gestão de usuários"):
+ * nome, e-mail e conta ativa. E-mail duplicado vira `AccountsError`.
+ */
+export function updateUserAccount(
+  db: Db,
+  id: string,
+  patch: { name?: string; email?: string; active?: boolean },
+): t.User | undefined {
+  const current = getUserById(db, id);
+  if (!current) return undefined;
+
+  const values: Partial<t.User> = { updatedAt: Date.now() };
+  if (patch.name !== undefined) values.name = assertName(patch.name);
+  if (patch.email !== undefined) {
+    const email = normalizeEmail(patch.email);
+    if (email === "") throw new AccountsError("invalid_name", "Informe um e-mail");
+    const taken = getUserByEmail(db, email);
+    if (taken && taken.id !== id) throw new AccountsError("email_taken", "E-mail já cadastrado");
+    values.email = email;
+  }
+  if (patch.active !== undefined) values.active = patch.active;
+
+  return db.update(t.users).set(values).where(eq(t.users.id, id)).returning().get();
+}
+
+/** Grava o carimbo de último acesso (specs/admin). */
+export function touchLastLogin(db: Db, id: string): void {
+  db.update(t.users)
+    .set({ lastLoginAt: Date.now(), updatedAt: Date.now() })
+    .where(eq(t.users.id, id))
+    .run();
 }
 
 export function updateUserProfile(db: Db, id: string, name: string): t.User | undefined {

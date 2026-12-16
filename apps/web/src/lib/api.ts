@@ -44,6 +44,20 @@ export interface ProjectSummary {
   percent_complete: number;
   min_start: number | null;
   max_finish: number | null;
+  /** Compartilhamento (specs/sharing): dono e papel do usuário logado. */
+  owner_id: string | null;
+  owner_name: string | null;
+  member_role: string | null;
+}
+
+/** Membro de um projeto compartilhado (specs/sharing). */
+export interface ProjectMember {
+  userId: string;
+  name: string;
+  email: string;
+  hasAvatar: boolean;
+  role: string;
+  createdAt: number;
 }
 
 export interface ProjectRecord {
@@ -140,9 +154,22 @@ export interface AuthUser {
   email: string;
   name: string;
   hasAvatar: boolean;
+  role: string;
   theme: string;
   density: string;
   palette: string;
+}
+
+/** Usuário listado na administração da plataforma (specs/admin). */
+export interface AdminUser {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  active: boolean;
+  hasAvatar: boolean;
+  lastLoginAt: number | null;
+  createdAt: number;
 }
 
 /** Chave de API listada: nunca vem com valor nem hash. */
@@ -191,9 +218,104 @@ export const api = {
   revokeApiKey: (id: string) =>
     request<{ key: ApiKeyInfo }>(`/api/api-keys/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
-  listProjects: (archived = false) =>
+  /* --- administração da plataforma (specs/admin) -------------------------- */
+
+  adminListUsers: () => request<{ users: AdminUser[] }>("/api/admin/users"),
+
+  adminInviteUser: (input: { email: string; name?: string; role?: string }) =>
+    request<{ user: AdminUser; password: string }>("/api/admin/users", jsonInit("POST", input)),
+
+  adminResetPassword: (id: string) =>
+    request<{ password: string }>(
+      `/api/admin/users/${encodeURIComponent(id)}/reset-password`,
+      jsonInit("POST", {}),
+    ),
+
+  adminUpdateRole: (id: string, role: string) =>
+    request<{ user: AdminUser }>(
+      `/api/admin/users/${encodeURIComponent(id)}/role`,
+      jsonInit("PATCH", { role }),
+    ),
+
+  adminUpdateUser: (id: string, patch: { name?: string; email?: string; active?: boolean }) =>
+    request<{ user: AdminUser }>(
+      `/api/admin/users/${encodeURIComponent(id)}`,
+      jsonInit("PATCH", patch),
+    ),
+
+  adminUploadAvatar: (id: string, file: Blob) => {
+    const form = new FormData();
+    form.append("avatar", file, "avatar.webp");
+    return request<{ user: AdminUser }>(`/api/admin/users/${encodeURIComponent(id)}/avatar`, {
+      method: "PUT",
+      body: form,
+    });
+  },
+
+  /* --- compartilhamento de projetos (specs/sharing) ----------------------- */
+
+  listMembers: (projectId: string) =>
+    request<{ members: ProjectMember[] }>(
+      `/api/projects/${encodeURIComponent(projectId)}/members`,
+    ),
+
+  addMember: (projectId: string, email: string, role: string) =>
+    request<{ member: { userId: string; role: string } }>(
+      `/api/projects/${encodeURIComponent(projectId)}/members`,
+      jsonInit("POST", { email, role }),
+    ),
+
+  updateMemberRole: (projectId: string, userId: string, role: string) =>
+    request<{ member: { userId: string; role: string } }>(
+      `/api/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(userId)}`,
+      jsonInit("PATCH", { role }),
+    ),
+
+  removeMember: (projectId: string, userId: string) =>
+    request<void>(
+      `/api/projects/${encodeURIComponent(projectId)}/members/${encodeURIComponent(userId)}`,
+      { method: "DELETE" },
+    ),
+
+  /* --- OAuth do MCP (specs/mcp-oauth) ------------------------------------ */
+
+  mcpAuthorizeValidate: (params: Record<string, string>) =>
+    request<{
+      client: { id: string; name: string; redirectHost: string };
+      account: { email: string; name: string };
+      scopes: string[];
+      resource: string;
+      project: { id: string } | null;
+    }>(`/api/oauth/mcp/authorize/validate?${new URLSearchParams(params)}`),
+
+  mcpAuthorizeApprove: (params: Record<string, string>) =>
+    request<{ redirectUrl: string }>(
+      "/api/oauth/mcp/authorize/approve",
+      jsonInit("POST", params),
+    ),
+
+  mcpAuthorizeDeny: (params: Record<string, string>) =>
+    request<{ redirectUrl: string }>("/api/oauth/mcp/authorize/deny", jsonInit("POST", params)),
+
+  mcpListGrants: () =>
+    request<{
+      grants: Array<{
+        id: string;
+        clientName: string;
+        scope: string;
+        resource: string;
+        projectId: string | null;
+        createdAt: number;
+        lastUsedAt: number | null;
+      }>;
+    }>("/api/oauth/mcp/grants"),
+
+  mcpRevokeGrant: (id: string) =>
+    request<void>(`/api/oauth/mcp/grants/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  listProjects: (archived = false, scope: "all" | "mine" | "shared" = "all") =>
     request<{ projects: ProjectSummary[] }>(
-      `/api/projects?archived=${archived ? "true" : "false"}`,
+      `/api/projects?archived=${archived ? "true" : "false"}&scope=${scope}`,
     ),
 
   getProject: (id: string) =>

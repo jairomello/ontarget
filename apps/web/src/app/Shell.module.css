@@ -1,51 +1,74 @@
 .shell {
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   height: 100%;
   background: var(--bg-canvas);
 }
 
 /* ---------------------------------------------------------------- barra A */
+/* posicionamento explícito por linha: sem a barra de comandos (fora de
+   projeto) as demais seções continuam nas suas linhas — o rodapé fica fixo
+   no pé da tela */
 
 .appBar {
+  grid-row: 1;
   position: relative;
+  /* fica acima das barras e painéis do conteúdo para o menu do perfil não
+     ser coberto pela Timeline/Gantt (o isolation abaixo cria um stacking
+     context próprio; sem z-index ele pintava atrás dos irmãos seguintes) */
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-4);
-  padding: var(--sp-2) var(--sp-4);
-  background: var(--brand-bar);
-  border-bottom: 1px solid var(--brand-bar-edge);
-  box-shadow: var(--brand-shadow);
+  padding: 10px var(--sp-4);
+  /* neo-flat: cor chapada e saturada, borda grossa, sem gradiente/sombra */
+  background: var(--accent);
+  border-bottom: 2px solid var(--accent-deep);
   isolation: isolate;
-}
-
-/* brilhos diagonais sobre o gradiente */
-.appBar::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background:
-    radial-gradient(120% 200% at 12% -60%, rgba(255, 255, 255, 0.3), transparent 58%),
-    radial-gradient(90% 180% at 88% -50%, rgba(255, 255, 255, 0.16), transparent 55%);
-  pointer-events: none;
 }
 
 .brandGroup {
   position: relative;
   z-index: 1;
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+}
+
+.brandRow {
+  display: flex;
   align-items: center;
   gap: var(--sp-3);
   min-width: 0;
+}
+
+/* retorno à lista de projetos: sempre visível fora do portfólio */
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: color-mix(in srgb, var(--accent-fg) 82%, transparent);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.backLink:hover {
+  color: var(--accent-fg);
+  text-decoration: underline;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  color: var(--brand-fg);
+  color: var(--accent-fg);
   text-decoration: none;
 }
 
@@ -54,27 +77,21 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 9px;
-  color: var(--brand-fg);
-  background: var(--brand-chip);
-  border: 1px solid var(--brand-chip-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  background: var(--accent-fg);
 }
 
 .brandName {
   font-size: var(--text-lg);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
 .brandHint {
   font-size: var(--text-xs);
-  color: var(--brand-fg-dim);
+  color: color-mix(in srgb, var(--accent-fg) 82%, transparent);
   white-space: nowrap;
-  padding: 2px var(--sp-3);
-  background: var(--brand-chip);
-  border: 1px solid var(--brand-chip-border);
-  border-radius: var(--radius-pill);
 }
 
 .appActions {
@@ -82,28 +99,25 @@
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-1);
 }
 
 .ghostButton {
   width: 30px;
   height: 30px;
-  border-radius: var(--radius-pill);
-  color: var(--brand-fg-dim);
-  background: var(--brand-chip);
-  border: 1px solid var(--brand-chip-border);
-  transition:
-    background var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out);
+  border-radius: var(--radius-sm);
+  color: var(--accent-fg);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: background var(--duration-fast) var(--ease-out);
 }
 
 .ghostButton:hover:not(:disabled) {
-  background: var(--brand-chip-hover);
-  color: var(--brand-fg);
+  background: color-mix(in srgb, var(--accent-fg) 20%, transparent);
 }
 
 .ghostButton:disabled {
-  opacity: 0.35;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
@@ -115,15 +129,15 @@
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--brand-fg-dim);
+  color: color-mix(in srgb, var(--accent-fg) 82%, transparent);
 }
 
 .selectLabel select {
   height: 28px;
   padding: 0 var(--sp-2);
-  color: var(--brand-fg);
-  background: var(--brand-chip);
-  border: 1px solid var(--brand-chip-border);
+  color: var(--accent);
+  background: var(--accent-fg);
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -134,7 +148,7 @@
 }
 
 .selectLabel select:hover {
-  background: var(--brand-chip-hover);
+  background: color-mix(in srgb, var(--accent-fg) 88%, var(--accent));
 }
 
 .selectLabel select option {
@@ -145,12 +159,12 @@
 /* ------------------------------------------------------------ barra B */
 
 .commandBar {
+  grid-row: 2;
   display: flex;
   flex-direction: column;
   padding: 0 var(--sp-3);
   background: var(--bg-surface);
-  border-bottom: 1px solid var(--border-default);
-  box-shadow: var(--shadow-1);
+  border-bottom: 2px solid var(--border-strong);
 }
 
 .tabRow {
@@ -183,20 +197,20 @@
 }
 
 .tabActive {
-  color: var(--accent);
-  background: linear-gradient(to bottom, var(--accent-soft), transparent 78%);
+  /* neo-flat: bloco chapado de acento, sem gradiente */
+  color: var(--accent-fg);
+  background: var(--accent);
 }
 
-/* sublinhado com o gradiente da marca */
+/* sublinhado sólido na aba ativa */
 .tabActive::after {
   content: "";
   position: absolute;
-  left: var(--sp-2);
-  right: var(--sp-2);
+  left: 0;
+  right: 0;
   bottom: 0;
   height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--brand-gradient);
+  background: var(--accent-deep);
 }
 
 .commandSpacer {
@@ -238,10 +252,10 @@
 .ribbonRow {
   display: flex;
   align-items: stretch;
-  gap: var(--sp-3);
-  padding: var(--sp-2) 0;
+  gap: 0;
+  padding: var(--sp-1) 0;
   border-top: 1px solid var(--border-default);
-  background: linear-gradient(to bottom, var(--bg-surface-2), var(--bg-surface) 70%);
+  background: transparent;
   overflow-x: auto;
 }
 
@@ -250,14 +264,15 @@
   flex-direction: column;
   align-items: center;
   gap: var(--sp-1);
-  padding: var(--sp-1) var(--sp-2) 3px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-1);
+  padding: var(--sp-1) var(--sp-3);
+  background: transparent;
 }
 
-/* título do grupo abaixo dos botões, como na ribbon do Office */
+.ribbonGroup + .ribbonGroup {
+  border-left: 1px solid var(--area-divider);
+}
+
+/* título do grupo abaixo dos botões */
 .groupTitle {
   order: 2;
   font-size: 9px;
@@ -288,14 +303,12 @@
   cursor: pointer;
   transition:
     background var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out);
+    color var(--duration-fast) var(--ease-out);
 }
 
 .ribbonButton:hover:not(:disabled) {
-  background: var(--accent-soft);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-1);
+  background: var(--bg-hover);
+  color: var(--fg-default);
 }
 
 .ribbonButton:active:not(:disabled) {
@@ -303,48 +316,29 @@
 }
 
 .ribbonButton:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 
 .ribbonButton[aria-pressed="true"] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-fg);
   font-weight: 600;
 }
 
 .ribbonIcon {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: var(--bg-surface-2);
-  border: 1px solid var(--border-default);
-  font-size: 14px;
-  line-height: 1;
-  transition:
-    background var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out);
-}
-
-.ribbonButton:hover:not(:disabled) .ribbonIcon {
-  background: var(--bg-surface);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.ribbonButton[aria-pressed="true"] .ribbonIcon {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-fg);
+  width: 22px;
+  height: 22px;
+  color: currentColor;
+  transition: color var(--duration-fast) var(--ease-out);
 }
 
 /* --------------------------------------------------------------- conteúdo */
 
 .content {
+  grid-row: 3;
   min-height: 0;
   overflow: auto;
   background: var(--bg-canvas);
@@ -353,44 +347,58 @@
 /* ------------------------------------------------------------ barra G */
 
 .statusBar {
+  grid-row: 4;
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  padding: 0 var(--sp-4);
-  height: 28px;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-3);
+  height: 30px;
   font-size: var(--text-xs);
   color: var(--fg-muted);
-  background: linear-gradient(to bottom, var(--bg-surface-2), var(--bg-surface));
-  border-top: 1px solid var(--border-default);
+  background: var(--bg-surface-2);
+  border-top: 2px solid var(--border-strong);
+  /* linha única: itens truncam com reticências em telas estreitas */
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* filhos truncam; o texto completo fica no `title` (hint no hover) */
+.statusBar > * {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .statusSpacer {
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .statusButton {
-  height: 20px;
-  padding: 0 var(--sp-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-pill);
-  background: var(--bg-surface);
+  height: 22px;
+  padding: 0 var(--sp-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
   font-size: var(--text-xs);
   color: var(--fg-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transition:
     background var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out);
 }
 
 .statusButton:hover {
   background: var(--bg-hover);
-  border-color: var(--border-strong);
   color: var(--fg-default);
 }
 
 .statusButton[aria-pressed="true"] {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--accent-fg);
   font-weight: 600;
 }

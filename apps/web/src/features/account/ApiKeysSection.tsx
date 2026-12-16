@@ -94,9 +94,9 @@ export function ApiKeysSection() {
     <section className={styles.section} id="chaves" aria-labelledby="conta-chaves">
       <h2 id="conta-chaves">Chaves de API (MCP)</h2>
       <p className={styles.sectionHint} data-testid="api-keys-guide">
-        A chave é a credencial que um agente MCP usa para falar com esta instalação. Ela é
-        exibida uma única vez na criação; guarde em seguida. O servidor MCP será entregue em
-        outra entrega.
+        A conexão de agentes ao MCP usa OAuth — veja a seção <strong>Conexões MCP</strong>.
+        As chaves de API ficam como credencial alternativa para integrações diretas por
+        HTTP; o valor é exibido uma única vez na criação.
       </p>
 
       <div className={styles.actions}>

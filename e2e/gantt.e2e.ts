@@ -69,6 +69,9 @@ test("o Gantt renderiza apenas linhas e datas visíveis", async ({ page, request
   await expect(page.getByTestId("gantt-header")).toBeVisible();
   await expect(page.getByTestId("gantt-band-month")).toBeVisible();
 
+  // identificação do processo: nome da tarefa visível nas barras
+  await expect(page.getByTestId("bar-label").first()).toBeVisible();
+
   // --- virtualização vertical --------------------------------------------
   const rows = page.getByTestId("task-row");
   const renderedRows = await rows.count();

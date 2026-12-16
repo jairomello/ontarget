@@ -7,7 +7,8 @@ import { useComputedStore } from "../../store/computedStore";
 import { selectWbsMask, useDomainStore } from "../../store/domainStore";
 import { createTask } from "../../store/taskFactory";
 import { useUiStore } from "../../store/uiStore";
-import { ROW_HEIGHTS } from "../../ui/theme";
+import { ROW_HEIGHT } from "../../ui/theme";
+import { Icon } from "../../ui/Icon";
 import { CellEditor } from "./CellEditor";
 import {
   COLUMNS,
@@ -137,7 +138,6 @@ export function TaskSheet() {
 
   const query = useUiStore((state) => state.query);
   const selection = useUiStore((state) => state.selection);
-  const density = useUiStore((state) => state.density);
   const activeView = useUiStore((state) => state.activeView);
   const columnState = useUiStore((state) => state.columnState[state.activeView]);
 
@@ -179,7 +179,7 @@ export function TaskSheet() {
   const [notice, setNotice] = useState<string | null>(null);
   const resizingRef = useRef(false);
 
-  const rowHeight = ROW_HEIGHTS[density];
+  const rowHeight = ROW_HEIGHT;
   const scrollRef = useRef<HTMLDivElement>(null);
   const pxPerDay = useUiStore((state) => state.zoom.pxPerDay);
   const headerHeight = headerHeightFor(pxPerDay);
@@ -812,7 +812,11 @@ export function TaskSheet() {
                               toggleCollapsed(row.id);
                             }}
                           >
-                            {row.collapsed ? "▸" : "▾"}
+                            {row.collapsed ? (
+                              <Icon name="chevron-right" size={12} />
+                            ) : (
+                              <Icon name="chevron-down" size={12} />
+                            )}
                           </button>
                         )}
                       </div>
@@ -850,6 +854,11 @@ export function TaskSheet() {
                       style={style}
                       role="gridcell"
                       data-testid={`cell-${column.key}`}
+                      title={
+                        column.key === "name"
+                          ? cellText(column, task as unknown as Record<string, unknown>)
+                          : undefined
+                      }
                       onDoubleClick={(event) => {
                         event.stopPropagation();
                         startEdit(row.id, column.key);

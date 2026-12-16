@@ -1,6 +1,6 @@
 /* ==========================================================================
    ontarget — design tokens
-   Fonte: docs/Design.md §2. Temas claro/escuro e três densidades de linha.
+   Fonte: docs/Design.md §2. Temas claro/escuro com altura de linha fixa.
    ========================================================================== */
 
 :root {
@@ -31,7 +31,7 @@
   --leading-tight: 1.3;
   --leading-normal: 1.5;
 
-  /* --- densidade: sobrescrita por [data-density] --- */
+  /* --- altura de linha (fixa, modo confortável) --- */
   --row-height: 28px;
   --control-height: 30px;
   /* barra de ferramentas da grade (Task Sheet) — usada também para alinhar
@@ -61,16 +61,27 @@
   --bg-group: #e7ecf6;
   --bg-group-strong: #dbe3f2;
 
-  --fg-default: #0f172a;
-  --fg-muted: #5b6577;
-  --fg-subtle: #94a0b4;
+  --fg-default: #0b1220;
+  --fg-muted: #3f4a5f;
+  --fg-subtle: #5e6a80;
 
-  --border-default: #e3e7ee;
-  --border-strong: #cdd4e0;
+  --border-default: #d7dde8;
+  --border-strong: #9aa5b5;
+  /* separadores entre áreas (ribbon, timeline, WBS e Gantt) — neo-flat: bordas
+     grossas e contrastantes, sem sombras */
+  --area-divider: color-mix(in srgb, var(--fg-muted) 45%, var(--border-default));
+  --area-shadow: none;
+  --area-shadow-x: none;
 
   --accent: #4f46e5;
   --accent-soft: rgba(79, 70, 229, 0.12);
   --accent-fg: #ffffff;
+  /* tom profundo derivado do acento da paleta ativa */
+  --accent-deep: color-mix(in srgb, var(--accent) 78%, #000000);
+
+  /* barra de aplicação tonalizada (tint da paleta sobre a superfície) */
+  --app-bar-bg: color-mix(in srgb, var(--accent) 42%, var(--bg-surface));
+  --app-bar-border: color-mix(in srgb, var(--accent) 62%, var(--border-default));
 
   /* identidade: barra de aplicação e realces de marca */
   --brand-bar: linear-gradient(115deg, #312e81 0%, #4f46e5 46%, #6d28d9 76%, #9333ea 100%);
@@ -107,6 +118,9 @@
   --bar-inactive: rgba(148, 163, 184, 0.4);
   --bar-milestone: #f59e0b;
   --bar-done: #16a34a;
+
+  /* progresso: tom de verde (convenção universal de avanço) */
+  --bar-progress: #22c55e;
 }
 
 /* --------------------------------------------------------------------------
@@ -123,16 +137,26 @@
   --bg-group: #1a2130;
   --bg-group-strong: #212a3d;
 
-  --fg-default: #e6e9ef;
-  --fg-muted: #98a2b4;
-  --fg-subtle: #667085;
+  --fg-default: #f8fafc;
+  --fg-muted: #cbd5e1;
+  --fg-subtle: #9aa6ba;
 
-  --border-default: #232936;
-  --border-strong: #333b4d;
+  --border-default: #2c3444;
+  --border-strong: #55617a;
+  /* separadores entre áreas (ribbon, timeline, WBS e Gantt) — neo-flat */
+  --area-divider: color-mix(in srgb, var(--fg-muted) 45%, var(--border-default));
+  --area-shadow: none;
+  --area-shadow-x: none;
 
   --accent: #5b5bf0;
   --accent-soft: rgba(91, 91, 240, 0.18);
   --accent-fg: #ffffff;
+  /* tom profundo derivado do acento da paleta ativa */
+  --accent-deep: color-mix(in srgb, var(--accent) 78%, #000000);
+
+  /* barra de aplicação tonalizada: mais presença no tema escuro */
+  --app-bar-bg: color-mix(in srgb, var(--accent) 58%, var(--bg-surface));
+  --app-bar-border: color-mix(in srgb, var(--accent) 74%, var(--border-default));
 
   --brand-bar: linear-gradient(115deg, #171442 0%, #3b34c4 45%, #5b21b6 78%, #7e22ce 100%);
   --brand-bar-edge: rgba(255, 255, 255, 0.12);
@@ -158,33 +182,19 @@
   --shadow-2: 0 6px 16px -6px rgba(0, 0, 0, 0.5);
   --shadow-3: 0 16px 40px -12px rgba(0, 0, 0, 0.6);
 
-  --bar-task: #818cf8;
-  --bar-task-progress: #a5b4fc;
-  --bar-manual: #38bdf8;
-  --bar-critical: #f87171;
-  --bar-summary: #cbd5e1;
-  --bar-baseline: rgba(148, 163, 184, 0.45);
-  --bar-inactive: rgba(71, 85, 105, 0.75);
-  --bar-milestone: #fbbf24;
-  --bar-done: #22c55e;
-}
+  /* barras do Gantt: tons saturados para legibilidade no escuro */
+  --bar-task: #4f46e5;
+  --bar-task-progress: #818cf8;
+  --bar-manual: #0369a1;
+  --bar-critical: #dc2626;
+  --bar-summary: #334155;
+  --bar-baseline: rgba(148, 163, 184, 0.4);
+  --bar-inactive: rgba(71, 85, 105, 0.6);
+  --bar-milestone: #d97706;
+  --bar-done: #16a34a;
 
-/* --------------------------------------------------------------------------
-   Densidades de linha (Design.md §2.4)
-   -------------------------------------------------------------------------- */
-[data-density="compact"] {
-  --row-height: 24px;
-  --control-height: 26px;
-}
-
-[data-density="comfortable"] {
-  --row-height: 28px;
-  --control-height: 30px;
-}
-
-[data-density="wide"] {
-  --row-height: 34px;
-  --control-height: 36px;
+  /* progresso: verde vibrante para leitura no escuro */
+  --bar-progress: #4ade80;
 }
 
 /* --------------------------------------------------------------------------
@@ -223,6 +233,7 @@
   --accent-fg: #ffffff;
   --bar-task: #6366f1;
   --bar-task-progress: #4338ca;
+  --bar-progress: #22c55e;
   --brand-bar: linear-gradient(115deg, #312e81 0%, #4f46e5 46%, #6d28d9 76%, #9333ea 100%);
   --brand-gradient: linear-gradient(120deg, #4f46e5, #7c3aed 55%, #db2777);
 }
@@ -231,8 +242,9 @@
   --accent: #5b5bf0;
   --accent-soft: rgba(91, 91, 240, 0.18);
   --accent-fg: #ffffff;
-  --bar-task: #818cf8;
-  --bar-task-progress: #a5b4fc;
+  --bar-task: #4f46e5;
+  --bar-task-progress: #818cf8;
+  --bar-progress: #4ade80;
   --brand-bar: linear-gradient(115deg, #171442 0%, #5b5bf0 45%, #5b21b6 78%, #7e22ce 100%);
   --brand-gradient: linear-gradient(120deg, #5b5bf0, #a855f7 55%, #ec4899);
 }
@@ -243,6 +255,7 @@
   --accent-fg: #ffffff;
   --bar-task: #059669;
   --bar-task-progress: #047857;
+  --bar-progress: #4ade80;
   --brand-bar: linear-gradient(115deg, #064e3b 0%, #047857 46%, #059669 76%, #10b981 100%);
   --brand-gradient: linear-gradient(120deg, #047857, #10b981 55%, #22d3ee);
 }
@@ -251,8 +264,9 @@
   --accent: #047857;
   --accent-soft: rgba(4, 120, 87, 0.18);
   --accent-fg: #ffffff;
-  --bar-task: #34d399;
-  --bar-task-progress: #6ee7b7;
+  --bar-task: #047857;
+  --bar-task-progress: #34d399;
+  --bar-progress: #86efac;
   --brand-bar: linear-gradient(115deg, #022c22 0%, #047857 45%, #059669 78%, #10b981 100%);
   --brand-gradient: linear-gradient(120deg, #059669, #34d399 55%, #22d3ee);
 }
@@ -263,6 +277,7 @@
   --accent-fg: #ffffff;
   --bar-task: #d97706;
   --bar-task-progress: #b45309;
+  --bar-progress: #22c55e;
   --brand-bar: linear-gradient(115deg, #7c2d12 0%, #b45309 46%, #d97706 76%, #f59e0b 100%);
   --brand-gradient: linear-gradient(120deg, #b45309, #d97706 55%, #f43f5e);
 }
@@ -271,8 +286,9 @@
   --accent: #b45309;
   --accent-soft: rgba(180, 83, 9, 0.18);
   --accent-fg: #ffffff;
-  --bar-task: #fbbf24;
-  --bar-task-progress: #fcd34d;
+  --bar-task: #b45309;
+  --bar-task-progress: #f59e0b;
+  --bar-progress: #4ade80;
   --brand-bar: linear-gradient(115deg, #451a03 0%, #b45309 45%, #d97706 78%, #f59e0b 100%);
   --brand-gradient: linear-gradient(120deg, #d97706, #fbbf24 55%, #fb7185);
 }
@@ -283,6 +299,7 @@
   --accent-fg: #ffffff;
   --bar-task: #64748b;
   --bar-task-progress: #475569;
+  --bar-progress: #22c55e;
   --brand-bar: linear-gradient(115deg, #1e293b 0%, #475569 46%, #64748b 76%, #94a3b8 100%);
   --brand-gradient: linear-gradient(120deg, #475569, #64748b 55%, #94a3b8);
 }
@@ -291,8 +308,9 @@
   --accent: #64748b;
   --accent-soft: rgba(100, 116, 139, 0.18);
   --accent-fg: #ffffff;
-  --bar-task: #94a3b8;
-  --bar-task-progress: #cbd5e1;
+  --bar-task: #475569;
+  --bar-task-progress: #94a3b8;
+  --bar-progress: #4ade80;
   --brand-bar: linear-gradient(115deg, #0f172a 0%, #475569 45%, #64748b 78%, #94a3b8 100%);
   --brand-gradient: linear-gradient(120deg, #64748b, #94a3b8 55%, #cbd5e1);
 }
@@ -303,6 +321,7 @@
   --accent-fg: #ffffff;
   --bar-task: #7c3aed;
   --bar-task-progress: #6d28d9;
+  --bar-progress: #22c55e;
   --brand-bar: linear-gradient(115deg, #4c1d95 0%, #6d28d9 46%, #7c3aed 76%, #a855f7 100%);
   --brand-gradient: linear-gradient(120deg, #6d28d9, #a855f7 55%, #ec4899);
 }
@@ -311,8 +330,9 @@
   --accent: #7c3aed;
   --accent-soft: rgba(124, 58, 237, 0.18);
   --accent-fg: #ffffff;
-  --bar-task: #a78bfa;
-  --bar-task-progress: #c4b5fd;
+  --bar-task: #6d28d9;
+  --bar-task-progress: #a78bfa;
+  --bar-progress: #4ade80;
   --brand-bar: linear-gradient(115deg, #2e1065 0%, #6d28d9 45%, #7c3aed 78%, #a855f7 100%);
   --brand-gradient: linear-gradient(120deg, #7c3aed, #a855f7 55%, #f472b6);
 }

@@ -213,3 +213,27 @@ test("painel de equipe: superalocação 2/1, inativa fora e reatribuição por a
   await expect(page.getByTestId("team-close")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("a visão Equipe mostra o painel embutido no workspace", async ({ page, request }) => {
+  const { projectId, ids } = await seed(request);
+  await page.goto(`/p/${projectId}`);
+  await expect(page.getByTestId("status-schedule")).toHaveAttribute("data-tasks", "3");
+
+  await page.getByTestId("view-select").selectOption("team");
+  await expect(page.getByTestId("workspace")).toHaveAttribute("data-view", "team");
+
+  const panel = page.getByTestId("team-panel");
+  await expect(panel).toBeVisible();
+  // embutido no workspace: sem modal/backdrop
+  await expect(page.getByTestId("team-backdrop")).toHaveCount(0);
+  await expect(panel.getByTestId("team-person-row")).toHaveCount(2);
+  await expect(panel).toContainText("Ana Silva");
+  await expect(panel.getByTestId("team-assignment-bar").first()).toBeVisible();
+
+  // régua temporal com as faixas do Gantt (ano/mês/dia conforme o zoom)
+  const scale = panel.getByTestId("team-scale");
+  await expect(scale).toBeVisible();
+  await expect(panel.getByTestId("team-scale-band-month")).toBeVisible();
+  await expect(scale.locator("span").first()).toBeVisible();
+  expect(ids.ana).toBeTruthy();
+});

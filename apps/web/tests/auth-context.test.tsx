@@ -19,6 +19,7 @@ const USER: AuthUser = {
   email: "dono@exemplo.org",
   name: "Dono",
   hasAvatar: false,
+  role: "admin",
   theme: "auto",
   density: "comfortable",
   palette: "indigo",

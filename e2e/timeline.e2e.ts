@@ -5,7 +5,7 @@ const HOUR = 60 * 60 * 1000;
 const WORKDAY = 9 * HOUR;
 
 /**
- * Timeline (specs/timeline-view): visível por padrão com ocultar/restaurar,
+ * Timeline (specs/timeline-view): oculta por padrão com ativar/ocultar,
  * adição por comando e por arraste da grade, personalização por item,
  * exportação PNG/cópia e — o foco da tarefa 10.1 — o recorte do intervalo
  * sincronizando zoom e rolagem do Gantt.
@@ -68,6 +68,37 @@ async function seedTasks(
   return ids;
 }
 
+test("menu do perfil fica acima da Timeline", async ({ page, request }) => {
+  const projectId = await createProject(request, `Timeline menu E2E ${Date.now()}`);
+  await page.goto(`/p/${projectId}`);
+  await page.getByTestId("timeline-toggle").click();
+  await expect(page.getByTestId("timeline")).toBeVisible();
+
+  await page.getByTestId("profile-menu").click();
+  const panel = page.getByTestId("profile-menu-panel");
+  await expect(panel).toBeVisible();
+
+  const panelBox = (await panel.boundingBox())!;
+  const timelineBox = (await page.getByTestId("timeline").boundingBox())!;
+  const left = Math.max(panelBox.x, timelineBox.x);
+  const right = Math.min(panelBox.x + panelBox.width, timelineBox.x + timelineBox.width);
+  const top = Math.max(panelBox.y, timelineBox.y);
+  const bottom = Math.min(panelBox.y + panelBox.height, timelineBox.y + timelineBox.height);
+  expect(right).toBeGreaterThan(left);
+  expect(bottom).toBeGreaterThan(top);
+
+  const panelOnTop = await page.evaluate(
+    ([x, y]) =>
+      Boolean(
+        document
+          .elementFromPoint(x!, y!)
+          ?.closest('[data-testid="profile-menu-panel"]'),
+      ),
+    [(left + right) / 2, (top + bottom) / 2],
+  );
+  expect(panelOnTop).toBe(true);
+});
+
 test("Timeline: adição, personalização e recorte sincronizado com o Gantt", async ({
   page,
   request,
@@ -84,8 +115,13 @@ test("Timeline: adição, personalização e recorte sincronizado com o Gantt", 
   await page.goto(`/p/${projectId}`);
   await expect(page.getByTestId("status-schedule")).toHaveAttribute("data-tasks", "4");
 
-  /* --- visível por padrão; ocultar e restaurar ---------------------------- */
+  /* --- oculta por padrão; o usuário ativa e pode ocultar/restaurar -------- */
+  await expect(page.getByTestId("timeline")).toHaveCount(0);
+  await expect(page.getByTestId("timeline-toggle")).toHaveAttribute("aria-pressed", "false");
+
+  await page.getByTestId("timeline-toggle").click();
   await expect(page.getByTestId("timeline")).toBeVisible();
+  await expect(page.getByTestId("timeline-toggle")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("timeline-empty")).toBeVisible();
   await expect(page.getByTestId("timeline-sync")).toBeChecked();
 

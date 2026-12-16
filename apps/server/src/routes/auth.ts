@@ -8,6 +8,7 @@ import {
   createUser,
   getUserByEmail,
   normalizeEmail,
+  touchLastLogin,
   verifyPassword,
 } from "../services/accounts";
 import {
@@ -81,6 +82,7 @@ function publicUser(user: import("../db/schema").User) {
     email: user.email,
     name: user.name,
     hasAvatar: user.avatarPath !== null,
+    role: user.role,
     theme: user.theme,
     density: user.density,
     palette: user.palette,
@@ -190,8 +192,18 @@ export function authRoutes(getDb: () => Db) {
       return c.json(unauthorized(), 401);
     }
 
+    // contas desativadas não entram (specs/admin — "Gestão de usuários")
+    if (!user.active) {
+      registerFailure(keys, now);
+      return c.json(
+        { error: { code: "inactive_account", message: "Conta desativada pelo administrador" } },
+        401,
+      );
+    }
+
     clearFailures(keys);
     startSession(c, user.id);
+    touchLastLogin(getDb(), user.id);
     return c.json({ user: publicUser(user) });
   });
 

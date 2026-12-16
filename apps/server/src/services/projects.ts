@@ -17,6 +17,8 @@ export interface CreateProjectInput {
   /** Epoch ms UTC-naive do início do projeto. */
   start?: number | null;
   templateKey?: string | null;
+  /** Dono do projeto (specs/sharing). */
+  ownerId?: string | null;
 }
 
 export interface ProjectSummaryRow {
@@ -39,11 +41,46 @@ export interface ProjectSummaryRow {
 /* Consultas                                                                   */
 /* -------------------------------------------------------------------------- */
 
-/** Lista o portfólio a partir da visão resumida, sem carregar as tarefas. */
-export function listProjects(db: Db, options: { archived?: boolean } = {}): ProjectSummaryRow[] {
+/** Linha do portfólio: resumo + dono e papel do usuário logado (specs/sharing). */
+export interface PortfolioRow extends ProjectSummaryRow {
+  owner_id: string | null;
+  owner_name: string | null;
+  member_role: string | null;
+}
+
+/**
+ * Lista o portfólio do usuário (specs/sharing): projetos próprios e
+ * compartilhados com ele; administradores veem todos. O escopo `mine`/`shared`
+ * restringe ainda mais. Ordenação padrão: atualização mais recente primeiro.
+ */
+export function listProjects(
+  db: Db,
+  options: {
+    archived?: boolean;
+    userId: string;
+    isAdmin: boolean;
+    scope?: "mine" | "shared" | "all";
+  },
+): PortfolioRow[] {
   const archived = options.archived ? 1 : 0;
-  return db.all<ProjectSummaryRow>(
-    sql`SELECT * FROM v_project_summary WHERE archived = ${archived} ORDER BY updated_at DESC`,
+  const scope = options.scope ?? "all";
+  const scopeClause =
+    scope === "mine"
+      ? sql`AND p.owner_id = ${options.userId}`
+      : scope === "shared"
+        ? sql`AND p.owner_id IS NOT ${options.userId} AND m.user_id IS NOT NULL`
+        : sql``;
+
+  return db.all<PortfolioRow>(
+    sql`SELECT s.*, p.owner_id, u.name AS owner_name, m.role AS member_role
+        FROM v_project_summary s
+        JOIN projects p ON p.id = s.project_id
+        LEFT JOIN project_members m ON m.project_id = s.project_id AND m.user_id = ${options.userId}
+        LEFT JOIN users u ON u.id = p.owner_id
+        WHERE s.archived = ${archived}
+          AND (p.owner_id = ${options.userId} OR m.user_id IS NOT NULL OR ${options.isAdmin ? 1 : 0} = 1)
+          ${scopeClause}
+        ORDER BY s.updated_at DESC`,
   );
 }
 
@@ -178,6 +215,7 @@ export function createProject(db: Db, input: CreateProjectInput): ProjectAggrega
         id: projectId,
         name: input.name,
         color: input.color ?? "#4f46e5",
+        ownerId: input.ownerId ?? null,
         start,
         statusDate: start,
         calendarId: null,
@@ -353,6 +391,21 @@ export function restoreProject(db: Db, id: string): ProjectAggregate | undefined
   return getProject(db, id);
 }
 
+/**
+ * Dono do projeto na cópia de desfazer (specs/sharing): usado para autorizar
+ * o restore mesmo depois da exclusão. `undefined` = não há exclusão recente.
+ */
+export function deletedOwnerId(db: Db, id: string): string | null | undefined {
+  const row = db
+    .select()
+    .from(t.snapshots)
+    .where(eq(t.snapshots.id, `${DELETED_SNAPSHOT_PREFIX}${id}`))
+    .get();
+  if (!row) return undefined;
+  const payload = JSON.parse(row.payload) as { project?: { ownerId?: string | null } };
+  return payload.project?.ownerId ?? null;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Duplicação                                                                  */
 /* -------------------------------------------------------------------------- */
@@ -361,7 +414,11 @@ export function restoreProject(db: Db, id: string): ProjectAggregate | undefined
  * Cópia integral do projeto: calendários, tarefas, vínculos, recursos,
  * atribuições, baselines, campos personalizados e itens de biblioteca.
  */
-export function duplicateProject(db: Db, id: string): ProjectAggregate | undefined {
+export function duplicateProject(
+  db: Db,
+  id: string,
+  ownerId?: string | null,
+): ProjectAggregate | undefined {
   const source = getProjectRow(db, id);
   if (!source) return undefined;
 
@@ -374,6 +431,7 @@ export function duplicateProject(db: Db, id: string): ProjectAggregate | undefin
         ...source,
         id: newProjectId,
         name: `${source.name} (cópia)`,
+        ownerId: ownerId !== undefined ? ownerId : source.ownerId,
         calendarId: null,
         createdAt: now,
         updatedAt: now,

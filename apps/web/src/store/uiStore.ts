@@ -1,7 +1,7 @@
 import { EMPTY_FILTER, type FilterSpec, type SortSpec } from "@ontarget/core";
 import { create } from "zustand";
 import { COLUMN_DEFS, TRACKING_ONLY_COLUMNS, defaultColumnState, isCustomColumnKey } from "../features/tasksheet/columns";
-import type { DensityName, PaletteName, ThemeName } from "../ui/theme";
+import type { GanttStyle, PaletteName, ThemeName } from "../ui/theme";
 import type { Id } from "./types";
 
 /**
@@ -85,14 +85,16 @@ export interface UiState {
   columnState: Record<ViewKind, ColumnState[]>;
   /**
    * Destaque do caminho crítico no Gantt e na grade (specs/scheduling —
-   * "Cálculo do caminho crítico"); ligado por padrão, como no MS Project.
+   * "Cálculo do caminho crítico"); desligado por padrão, habilitado pelo
+   * usuário na aba Ver.
    */
   criticalVisible: boolean;
   zoom: ZoomState;
   theme: ThemeName;
-  density: DensityName;
   /** Paleta de cor aplicada ao documento (specs/ui-shell). */
   palette: PaletteName;
+  /** Estilo visual das barras do Gantt (specs/gantt-view). */
+  ganttStyle: GanttStyle;
   panels: PanelsState;
   /** Estado do indicador de salvamento (specs/ui-shell). */
   saveState: SaveState;
@@ -126,8 +128,8 @@ export interface UiState {
   }>) => void;
   setZoom: (zoom: Partial<ZoomState>) => void;
   setTheme: (theme: ThemeName) => void;
-  setDensity: (density: DensityName) => void;
   setPalette: (palette: PaletteName) => void;
+  setGanttStyle: (style: GanttStyle) => void;
   setPanel: <K extends keyof PanelsState>(key: K, value: PanelsState[K]) => void;
   /** Largura da coluna da grade no divisor Grade↔Gantt (0 = automática). */
   sheetWidth: number;
@@ -256,6 +258,29 @@ function persistColumns(state: Record<ViewKind, ColumnState[]>): void {
   }
 }
 
+/** Estilo das barras do Gantt: preferência local do navegador. */
+const GANTT_STYLE_KEY = "ontarget.gantt-style";
+const GANTT_STYLES: readonly GanttStyle[] = ["flat", "relief", "layers", "comic"];
+
+function loadGanttStyle(): GanttStyle {
+  if (typeof localStorage === "undefined") return "flat";
+  try {
+    const raw = localStorage.getItem(GANTT_STYLE_KEY);
+    return raw && (GANTT_STYLES as readonly string[]).includes(raw) ? (raw as GanttStyle) : "flat";
+  } catch {
+    return "flat";
+  }
+}
+
+function persistGanttStyle(style: GanttStyle): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(GANTT_STYLE_KEY, style);
+  } catch {
+    // armazenamento indisponível: a configuração vale só na sessão
+  }
+}
+
 const initialLayout = loadLayout();
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -271,15 +296,16 @@ export const useUiStore = create<UiState>()((set) => ({
   sorts: [],
   groupFields: [],
   columnState: loadColumnState(),
-  criticalVisible: true,
+  criticalVisible: false,
   zoom: { pxPerDay: 26, forcedUnit: null, preset: null },
   theme: "auto",
-  density: "comfortable",
   palette: "indigo",
+  ganttStyle: loadGanttStyle(),
   saveState: "idle",
   sheetWidth: initialLayout.sheetWidth ?? 0,
   panels: {
-    timeline: initialLayout.timeline ?? true,
+    // Timeline oculta por padrão: o usuário ativa quando quiser.
+    timeline: initialLayout.timeline ?? false,
     details: initialLayout.details ?? false,
     detailsWidth: initialLayout.detailsWidth ?? 360,
     calendars: false,
@@ -417,9 +443,12 @@ export const useUiStore = create<UiState>()((set) => ({
 
   setTheme: (theme) => set({ theme }),
 
-  setDensity: (density) => set({ density }),
-
   setPalette: (palette) => set({ palette }),
+
+  setGanttStyle: (style) => {
+    persistGanttStyle(style);
+    set({ ganttStyle: style });
+  },
 
   setPanel: (key, value) =>
     set((state) => {

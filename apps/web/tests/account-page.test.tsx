@@ -12,6 +12,7 @@ const USER: AuthUser = {
   email: "dono@exemplo.org",
   name: "Jairo Mello",
   hasAvatar: false,
+  role: "admin",
   theme: "auto",
   density: "comfortable",
   palette: "indigo",
@@ -121,19 +122,18 @@ function submitFormOf(result: RenderResult, testId: string): void {
 }
 
 describe("AccountPage", () => {
-  it("exibe as quatro seções da conta", async () => {
+  it("exibe as seções da conta", async () => {
     const { result } = renderAccount();
 
     expect((await waitFound(result, "account-page")).getAttribute("data-testid")).toBe("account-page");
-    expect(await waitFound(result, "api-keys-list")).toBeTruthy();
-    expect(within(result.container).getByTestId("account-name")).toBeTruthy();
+    expect(await waitFound(result, "account-name")).toBeTruthy();
     expect(within(result.container).getByTestId("account-email")).toBeTruthy();
     expect(within(result.container).getByTestId("account-password-submit")).toBeTruthy();
     expect(within(result.container).getByTestId("appearance-theme-light")).toBeTruthy();
     expect(within(result.container).getByTestId("appearance-palette-violet")).toBeTruthy();
-    expect(within(result.container).getByTestId("api-keys-guide").textContent).toContain(
-      "exibida uma única vez",
-    );
+    // conexões MCP (OAuth) presentes; chaves de API não são mais expostas
+    expect(await waitFound(result, "mcp-connections")).toBeTruthy();
+    expect(within(result.container).queryAllByTestId("api-keys-list")).toHaveLength(0);
   });
 
   it("e-mail é somente leitura", async () => {
@@ -232,53 +232,6 @@ describe("AccountPage", () => {
       (call) => call.url.includes("/api/users/me") && call.init?.method === "PATCH",
     );
     expect(sentBody(patch?.init)).toMatchObject({ palette: "violet" });
-  });
-
-  it("cria uma chave e mostra o valor uma única vez", async () => {
-    const { result, captured } = renderAccount();
-    await waitFound(result, "api-keys-list");
-
-    fireEvent.click(within(result.container).getByTestId("api-key-new"));
-    fill(result, "api-key-name", "Agente novo");
-    submitFormOf(result, "api-key-create");
-
-    const value = await waitFound(result, "api-key-created-value");
-    expect(value.textContent).toBe("ont_valor-exibido-uma-vez");
-
-    // A listagem nunca traz o valor.
-    fireEvent.click(within(result.container).getByTestId("api-key-created-close"));
-    await waitFound(result, "api-key-item");
-    expect(within(result.container).queryAllByTestId("api-key-created-value")).toHaveLength(0);
-    expect(JSON.stringify(captured.keys)).not.toContain("ont_valor");
-
-    const created = captured.calls.find(
-      (call) => call.url.includes("/api/api-keys") && call.init?.method === "POST",
-    );
-    expect(sentBody(created?.init)).toMatchObject({ name: "Agente novo" });
-  });
-
-  it("revoga chave com confirmação", async () => {
-    const { result, captured } = renderAccount();
-    await waitFound(result, "api-key-item");
-
-    fireEvent.click(within(result.container).getByTestId("api-key-revoke"));
-    expect(within(result.container).queryAllByTestId("api-key-revoke-confirm").length).toBe(1);
-
-    fireEvent.click(within(result.container).getByTestId("api-key-revoke-cancel"));
-    expect(within(result.container).queryAllByTestId("api-key-revoke-confirm")).toHaveLength(0);
-    expect(captured.keys).toHaveLength(1);
-
-    fireEvent.click(within(result.container).getByTestId("api-key-revoke"));
-    fireEvent.click(within(result.container).getByTestId("api-key-revoke-confirm"));
-
-    // Espera a LISTAGEM (não o stub) esvaziar: o `load()` posterior ao DELETE
-    // é quem remove os itens do DOM.
-    for (let attempt = 0; attempt < 50; attempt += 1) {
-      if (within(result.container).queryAllByTestId("api-key-item").length === 0) break;
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
-    expect(captured.keys).toHaveLength(0);
-    expect(within(result.container).queryAllByTestId("api-key-item")).toHaveLength(0);
   });
 
   it("sem sessão não chega na conta", async () => {

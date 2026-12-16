@@ -79,7 +79,9 @@ test("impressão: páginas fiéis, sem cortar barras e com cabeçalho correto", 
   await page.goto(`/p/${projectId}`);
   await expect(page.getByTestId("status-schedule")).toHaveAttribute("data-tasks", "5");
 
-  // itens na Timeline: a impressão deve incluí-la no topo da primeira página
+  // itens na Timeline (ativada pelo usuário): a impressão deve incluí-la no topo da primeira página
+  await page.getByTestId("timeline-toggle").click();
+  await expect(page.getByTestId("timeline")).toBeVisible();
   await page.getByTestId("timeline-add-select").selectOption({ index: 1 });
   await page.getByTestId("timeline-add").click();
   await page.getByTestId("timeline-add-select").selectOption({ label: "Tarefa 02" });

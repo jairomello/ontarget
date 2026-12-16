@@ -6,9 +6,8 @@ import path from "node:path";
 import {
   applyAppearance,
   PALETTES,
-  ROW_HEIGHTS,
+  ROW_HEIGHT,
   resolveTheme,
-  type DensityName,
   type PaletteName,
   type ThemeName,
 } from "../src/ui/theme";
@@ -37,47 +36,31 @@ afterEach(() => {
 });
 
 describe("applyAppearance", () => {
-  it("aplica tema claro e densidade compacta nos atributos e na variável", () => {
+  it("aplica tema claro nos atributos do documento", () => {
     const root = makeRoot();
-    const resolved = applyAppearance(root, { theme: "light", density: "compact", palette: "indigo" });
+    const resolved = applyAppearance(root, { theme: "light", palette: "indigo" });
 
     expect(resolved).toBe("light");
     expect(root.getAttribute("data-theme")).toBe("light");
-    expect(root.getAttribute("data-density")).toBe("compact");
-    expect(root.style.getPropertyValue("--row-height")).toBe("24px");
-  });
-
-  it("muda a variável de altura de linha ao trocar a densidade", () => {
-    const root = makeRoot();
-
-    applyAppearance(root, { theme: "dark", density: "compact", palette: "indigo" });
-    expect(root.style.getPropertyValue("--row-height")).toBe("24px");
-
-    applyAppearance(root, { theme: "dark", density: "comfortable", palette: "indigo" });
-    expect(root.style.getPropertyValue("--row-height")).toBe("28px");
-
-    applyAppearance(root, { theme: "dark", density: "wide", palette: "indigo" });
-    expect(root.style.getPropertyValue("--row-height")).toBe("34px");
-    expect(root.getAttribute("data-density")).toBe("wide");
   });
 
   it("muda o tema de claro para escuro sem recarregar", () => {
     const root = makeRoot();
 
-    applyAppearance(root, { theme: "light", density: "comfortable", palette: "indigo" });
+    applyAppearance(root, { theme: "light", palette: "indigo" });
     expect(root.getAttribute("data-theme")).toBe("light");
 
-    applyAppearance(root, { theme: "dark", density: "comfortable", palette: "indigo" });
+    applyAppearance(root, { theme: "dark", palette: "indigo" });
     expect(root.getAttribute("data-theme")).toBe("dark");
   });
 
   it("aplica a paleta no atributo data-palette", () => {
     const root = makeRoot();
 
-    applyAppearance(root, { theme: "light", density: "comfortable", palette: "emerald" });
+    applyAppearance(root, { theme: "light", palette: "emerald" });
     expect(root.getAttribute("data-palette")).toBe("emerald");
 
-    applyAppearance(root, { theme: "light", density: "comfortable", palette: "violet" });
+    applyAppearance(root, { theme: "light", palette: "violet" });
     expect(root.getAttribute("data-palette")).toBe("violet");
   });
 
@@ -85,11 +68,11 @@ describe("applyAppearance", () => {
     const root = makeRoot();
 
     setPrefersDark(true);
-    expect(applyAppearance(root, { theme: "auto", density: "comfortable", palette: "indigo" })).toBe("dark");
+    expect(applyAppearance(root, { theme: "auto", palette: "indigo" })).toBe("dark");
     expect(root.getAttribute("data-theme")).toBe("dark");
 
     setPrefersDark(false);
-    expect(applyAppearance(root, { theme: "auto", density: "comfortable", palette: "indigo" })).toBe("light");
+    expect(applyAppearance(root, { theme: "auto", palette: "indigo" })).toBe("light");
     expect(root.getAttribute("data-theme")).toBe("light");
   });
 });
@@ -180,15 +163,12 @@ describe("resolveTheme", () => {
 });
 
 describe("tokens.css", () => {
-  const densities: DensityName[] = ["compact", "comfortable", "wide"];
-
-  it("define as mesmas alturas de linha espelhadas em ROW_HEIGHTS", () => {
-    for (const density of densities) {
-      const rule = new RegExp(`\\[data-density="${density}"\\][^}]*--row-height:\\s*(\\d+)px`);
-      const match = tokensCss.match(rule);
-      expect(match, `regra de densidade ${density} ausente`).not.toBeNull();
-      expect(Number(match?.[1])).toBe(ROW_HEIGHTS[density]);
-    }
+  it("define a altura de linha fixa espelhada em ROW_HEIGHT", () => {
+    const match = tokensCss.match(/--row-height:\s*(\d+)px/);
+    expect(match).not.toBeNull();
+    expect(Number(match?.[1])).toBe(ROW_HEIGHT);
+    // a densidade não é mais configurável
+    expect(tokensCss).not.toContain("[data-density");
   });
 
   it("declara os dois temas com esquema de cor correspondente", () => {

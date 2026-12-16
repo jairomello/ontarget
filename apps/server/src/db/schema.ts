@@ -40,6 +40,8 @@ export const projects = sqliteTable("projects", {
   name: text("name").notNull(),
   code: text("code"),
   color: text("color").notNull().default("#4f46e5"),
+  /** Dono do projeto (specs/sharing): quem define o compartilhamento. */
+  ownerId: optText("owner_id"),
   start: optTs("start"),
   finish: optTs("finish"),
   statusDate: optTs("status_date"),
@@ -405,6 +407,12 @@ export const users = sqliteTable(
     passwordHash: text("password_hash").notNull(),
     /** Caminho relativo do arquivo em `data/uploads/avatars/`, quando houver foto. */
     avatarPath: optText("avatar_path"),
+    /** Papel do usuário na plataforma (specs/admin): admin gerencia, member usa. */
+    role: text("role").notNull().default("admin"),
+    /** Conta ativa: inativos não conseguem entrar (specs/admin). */
+    active: bool("active", true),
+    /** Último acesso à plataforma (specs/admin). */
+    lastLoginAt: optTs("last_login_at"),
     theme: text("theme").notNull().default("auto"),
     density: text("density").notNull().default("comfortable"),
     palette: text("palette").notNull().default("indigo"),
@@ -412,6 +420,27 @@ export const users = sqliteTable(
     updatedAt: ts("updated_at"),
   },
   (t) => [uniqueIndex("ux_users_email").on(t.email)],
+);
+
+/**
+ * Compartilhamento de projetos (specs/sharing): cada membro tem papel
+ * `editor` (escreve) ou `viewer` (só lê); o dono (`projects.owner_id`)
+ * sempre edita e gerencia o compartilhamento.
+ */
+export const projectMembers = sqliteTable(
+  "project_members",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id").notNull(),
+    userId: text("user_id").notNull(),
+    role: text("role").$type<"editor" | "viewer">().notNull().default("editor"),
+    createdAt: ts("created_at"),
+    updatedAt: ts("updated_at"),
+  },
+  (t) => [
+    uniqueIndex("ux_project_members_project_user").on(t.projectId, t.userId),
+    index("ix_project_members_user").on(t.userId),
+  ],
 );
 
 /**
@@ -457,6 +486,65 @@ export const apiKeys = sqliteTable(
     uniqueIndex("ux_api_keys_key_hash").on(t.keyHash),
     index("ix_api_keys_user").on(t.userId),
   ],
+);
+
+/**
+ * OAuth 2.1 do MCP (specs/mcp-oauth): clientes públicos (DCR), códigos de
+ * autorização (PKCE), conexões (grants) e tokens opacos (só hash no banco).
+ */
+export const oauthClients = sqliteTable("oauth_clients", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  redirectUris: text("redirect_uris").notNull(),
+  createdAt: ts("created_at"),
+});
+
+export const oauthAuthorizationCodes = sqliteTable(
+  "oauth_authorization_codes",
+  {
+    codeHash: text("code_hash").primaryKey(),
+    clientId: text("client_id").notNull(),
+    userId: text("user_id").notNull(),
+    codeChallenge: text("code_challenge").notNull(),
+    scope: text("scope").notNull(),
+    /** Recurso protegido (RFC 8707): URL do MCP geral ou do projeto. */
+    resource: text("resource").notNull(),
+    projectId: optText("project_id"),
+    expiresAt: ts("expires_at"),
+    createdAt: ts("created_at"),
+  },
+  (t) => [index("ix_oauth_codes_user").on(t.userId)],
+);
+
+export const oauthGrants = sqliteTable(
+  "oauth_grants",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    clientId: text("client_id").notNull(),
+    clientName: text("client_name").notNull(),
+    scope: text("scope").notNull(),
+    resource: text("resource").notNull(),
+    projectId: optText("project_id"),
+    createdAt: ts("created_at"),
+    lastUsedAt: optTs("last_used_at"),
+    revokedAt: optTs("revoked_at"),
+  },
+  (t) => [index("ix_oauth_grants_user").on(t.userId)],
+);
+
+export const oauthTokens = sqliteTable(
+  "oauth_tokens",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    grantId: text("grant_id").notNull(),
+    kind: text("kind").$type<"access" | "refresh">().notNull(),
+    expiresAt: ts("expires_at"),
+    createdAt: ts("created_at"),
+    /** Refresh rotativo: marca o uso para detectar reuso (revoga o grant). */
+    usedAt: optTs("used_at"),
+  },
+  (t) => [index("ix_oauth_tokens_grant").on(t.grantId)],
 );
 
 export type Project = typeof projects.$inferSelect;

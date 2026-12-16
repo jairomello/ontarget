@@ -105,6 +105,11 @@ test("editar duração reagenda a tarefa e a cadeia crítica aparece destacada",
   const startCellB = rowB.locator('[data-testid="cell-start"]');
   const finishCellB = rowB.locator('[data-testid="cell-finish"]');
 
+  // --- destaque desligado por padrão; usuário habilita na aba Ver ---------
+  await expect(rowA).not.toHaveAttribute("data-critical", "true");
+  await page.getByTestId("ribbon-tab-ver").click();
+  await page.getByTestId("ribbon-critical").click();
+
   // --- estado inicial: A e B críticas na grade, C com folga ---------------
   await expect(rowA).toHaveAttribute("data-critical", "true");
   await expect(rowB).toHaveAttribute("data-critical", "true");
@@ -150,6 +155,9 @@ test("editar duração reagenda a tarefa e a cadeia crítica aparece destacada",
   await expect(page.getByTestId("status-save")).toHaveText("Salvo");
   await page.reload();
   await expect(startCellB).toHaveText(formatDateJs(3));
+  await expect(rowB).not.toHaveAttribute("data-critical", "true");
+  await page.getByTestId("ribbon-tab-ver").click();
+  await page.getByTestId("ribbon-critical").click();
   await expect(rowB).toHaveAttribute("data-critical", "true");
 
   expect(errors).toEqual([]);

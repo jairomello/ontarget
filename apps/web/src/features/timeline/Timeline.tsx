@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { formatDate } from "../../lib/api";
 import { useDomainStore } from "../../store/domainStore";
+import { Icon } from "../../ui/Icon";
 import { getGanttApi } from "../gantt/ganttApi";
 import {
   DEFAULT_ITEM_COLOR,
@@ -63,6 +64,7 @@ export function Timeline() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [addValue, setAddValue] = useState("");
   const [notice, setNotice] = useState("");
+  const addSelectRef = useRef<HTMLSelectElement>(null);
 
   const window_ = draft ?? effective;
   const win = window_;
@@ -310,6 +312,7 @@ export function Timeline() {
         <span className={styles.title}>Timeline</span>
 
         <select
+          ref={addSelectRef}
           className={styles.field}
           data-testid="timeline-add-select"
           aria-label="Tarefa para a Timeline"
@@ -478,9 +481,19 @@ export function Timeline() {
         })}
 
         {orderedItems.length === 0 && (
-          <p className={styles.empty} data-testid="timeline-empty">
-            Arraste tarefas da grade para a Timeline ou use “Adicionar”.
-          </p>
+          <div className={styles.empty} data-testid="timeline-empty">
+            <Icon name="panel-top" size={18} />
+            <p>Arraste tarefas da grade para a Timeline</p>
+            <button
+              type="button"
+              className={styles.emptyButton}
+              data-testid="timeline-empty-cta"
+              onClick={() => addSelectRef.current?.focus()}
+            >
+              <Icon name="plus" size={12} />
+              Adicionar tarefa
+            </button>
+          </div>
         )}
 
         {/* recorte: máscaras fora da janela (não bloqueiam cliques) */}

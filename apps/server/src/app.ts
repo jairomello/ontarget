@@ -7,7 +7,10 @@ import { createDb, type Db } from "./db/index";
 import { authMiddleware, type AuthEnv } from "./middleware/auth";
 import { jsonBodyMiddleware } from "./middleware/jsonBody";
 import { authRoutes } from "./routes/auth";
+import { adminRoutes } from "./routes/admin";
 import { apiKeysRoutes } from "./routes/apiKeys";
+import { mcpRoutes } from "./routes/mcp";
+import { mcpOAuthRoutes } from "./routes/mcpOAuth";
 import { usersRoutes } from "./routes/users";
 import { projectsRoutes } from "./routes/projects";
 
@@ -45,6 +48,11 @@ export function createApp(options: AppOptions = {}) {
   // (`/me` responde 401 sozinha, o resto é público por definição).
   app.route("/api/auth", authRoutes(getDb));
 
+  // OAuth do MCP e o endpoint MCP ficam fora do /api: o corpo é JSON-RPC e a
+  // autenticação é por token OAuth, não por cookie de sessão.
+  app.route("/", mcpOAuthRoutes(getDb));
+  app.route("/", mcpRoutes(getDb));
+
   // Todo o resto sob /api exige sessão válida (specs/user-auth).
   const secured = new Hono<AuthEnv>();
   secured.use("*", authMiddleware({ getDb }));
@@ -52,6 +60,7 @@ export function createApp(options: AppOptions = {}) {
   secured.route("/projects", projectsRoutes(getDb));
   secured.route("/users/me", usersRoutes(getDb, { avatarsDir: options.avatarsDir }));
   secured.route("/api-keys", apiKeysRoutes(getDb));
+  secured.route("/admin", adminRoutes(getDb));
   app.route("/api", secured);
 
   // Assets do client (JS, CSS, ícones, manifest) quando já construídos.

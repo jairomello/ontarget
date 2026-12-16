@@ -12,6 +12,7 @@ const USER: AuthUser = {
   email: "dono@exemplo.org",
   name: "Jairo Mello",
   hasAvatar: false,
+  role: "admin",
   theme: "auto",
   density: "comfortable",
   palette: "indigo",
@@ -91,7 +92,6 @@ describe("ProfileMenu", () => {
     expect(within(open).getByTestId("profile-menu-name").textContent).toBe("Jairo Mello");
     expect(within(open).getByTestId("profile-menu-email").textContent).toBe("dono@exemplo.org");
     expect(within(open).getByTestId("profile-menu-account")).toBeTruthy();
-    expect(within(open).getByTestId("profile-menu-keys")).toBeTruthy();
     expect(within(open).getByTestId("profile-menu-logout")).toBeTruthy();
     expect(within(result.container).getByTestId("profile-menu").getAttribute("aria-expanded")).toBe(
       "true",
@@ -147,17 +147,18 @@ describe("ProfileMenu", () => {
     const open = panel(result);
     const account = within(open).getByTestId("profile-menu-account");
 
-    fireEvent.keyDown(account, { key: "ArrowDown" });
-    expect(activeTestId()).toBe("profile-menu-keys");
-
-    fireEvent.keyDown(within(open).getByTestId("profile-menu-keys"), { key: "ArrowUp" });
-    expect(activeTestId()).toBe("profile-menu-account");
-
+    // ordem: Administração → Conta → Sair
     fireEvent.keyDown(account, { key: "ArrowUp" });
+    expect(activeTestId()).toBe("profile-menu-admin");
+
+    fireEvent.keyDown(within(open).getByTestId("profile-menu-admin"), { key: "ArrowUp" });
     expect(activeTestId()).toBe("profile-menu-logout");
+
+    fireEvent.keyDown(within(open).getByTestId("profile-menu-logout"), { key: "ArrowDown" });
+    expect(activeTestId()).toBe("profile-menu-admin");
   });
 
-  it("vai para a conta e para as chaves", async () => {
+  it("vai para a conta", async () => {
     const result = renderMenu();
     for (let attempt = 0; attempt < 50 && !within(result.container).queryByTestId("profile-menu"); attempt++) {
       await new Promise((resolve) => setTimeout(resolve, 10));

@@ -15,13 +15,17 @@ const PRESETS: Array<{ value: string; label: string; pxPerDay: number }> = [
 /** Slider logarítmico: 1,5 a 4.000 px/dia (docs/Design.md §7.1). */
 const LOG_MIN = Math.log(1.5);
 const LOG_MAX = Math.log(4000);
+/** Posições inteiras do slider (0–1000). */
+const SLIDER_STEPS = 1000;
 
-function toSlider(pxPerDay: number): number {
-  return Math.round(((Math.log(pxPerDay) - LOG_MIN) / (LOG_MAX - LOG_MIN)) * 1000) / 10;
+export function toSlider(pxPerDay: number): number {
+  const clamped = Math.min(4000, Math.max(1.5, pxPerDay));
+  return Math.round(((Math.log(clamped) - LOG_MIN) / (LOG_MAX - LOG_MIN)) * SLIDER_STEPS);
 }
 
-function fromSlider(value: number): number {
-  return Math.exp(LOG_MIN + (value / 1000) * (LOG_MAX - LOG_MIN));
+export function fromSlider(value: number): number {
+  const clamped = Math.min(SLIDER_STEPS, Math.max(0, value));
+  return Math.exp(LOG_MIN + (clamped / SLIDER_STEPS) * (LOG_MAX - LOG_MIN));
 }
 
 /** Controles de escala: presets, slider e ajustes — na barra de status. */
@@ -30,9 +34,11 @@ export function ZoomControls() {
   const setZoom = useUiStore((state) => state.setZoom);
 
   return (
-    <span className={styles.zoom}>
+    <span className={styles.zoom} title={`Zoom: ${Math.round(zoom.pxPerDay)} px/dia`}>
       <label className={styles.group}>
-        <span className={styles.label}>Escala</span>
+        <span className={styles.label} title="Escala do Gantt">
+          Escala
+        </span>
         <select
           data-testid="zoom-preset"
           value={zoom.preset ?? ""}
@@ -75,7 +81,11 @@ export function ZoomControls() {
         }}
       />
 
-      <span className={styles.value} data-testid="zoom-value">
+      <span
+        className={styles.value}
+        data-testid="zoom-value"
+        title={`${Math.round(zoom.pxPerDay)} px por dia`}
+      >
         {Math.round(zoom.pxPerDay)} px/dia
       </span>
     </span>

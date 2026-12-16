@@ -17,7 +17,7 @@ Estudo de caso: MS Project 2010 (densidade e hierarquia) + painéis modernos de 
 | Superfície | Clara e escura, ambas de primeira classe; troca instantânea sem reload |
 | Grid | Linhas finas de 1px, zebra sutil, cabeçalho sticky com fundo translúcido (`backdrop-filter`) |
 | Tipografia | Sans-serif variável para UI + fonte monoespaçada com algarismos tabulares para datas e números |
-| Densidade | Três alturas de linha: compacta (24px), confortável (28px), ampla (34px) |
+| Densidade | Altura de linha fixa: confortável (28px) |
 | Raio | 6px (controles) / 10px (cards) / 999px (pills) |
 | Movimento | 120–180 ms, `cubic-bezier(.2,.8,.2,1)`; tudo desativável por `prefers-reduced-motion` |
 | Cor | Um acento único + paleta semântica; cores de barra do Gantt em sistema próprio |
@@ -74,7 +74,7 @@ Estudo de caso: MS Project 2010 (densidade e hierarquia) + painéis modernos de 
 | Token | Valor | Uso |
 | --- | --- | --- |
 | `--text-xs` | 11px / 1.4 | rótulos, cabeçalhos de coluna |
-| `--text-sm` | 12.5px / 1.45 | corpo da grade (densidade compacta) |
+| `--text-sm` | 12.5px / 1.45 | corpo da grade |
 | `--text-md` | 13.5px / 1.5 | corpo padrão |
 | `--text-lg` | 15px / 1.5 | painéis de detalhe |
 | `--text-xl` | 19px / 1.3 | títulos de página |
@@ -118,7 +118,7 @@ Regra: **todo valor numérico usa `font-variant-numeric: tabular-nums`** para ma
 ### 3.1 Barra de aplicação (A)
 
 - Esquerda: botão **Portfólio** (grid), seletor de projeto (nome + cor), indicador de estado (`Salvo`, `Salvando…`, `Sem alterações`).
-- Direita: undo/redo (ícone + contador de passos), busca global (`Ctrl+K`), tema claro/escuro/auto, densidade, menu `?` (atalhos), menu conta/ajustes.
+- Direita: undo/redo (ícone + contador de passos), busca global (`Ctrl+K`), tema claro/escuro/auto, menu `?` (atalhos), menu conta/ajustes.
 - Estado de salvamento é sempre visível e nunca modal.
 
 ### 3.2 Barra de comandos (B)
@@ -129,7 +129,8 @@ Ribbon do MS Project 2010 reinterpretada: abas como *segmented control* de baixa
 - **Recurso**: Adicionar recurso, Atribuir, Equipes, Unidades, Nível (v2), Team-Panel.
 - **Projeto**: Definir baseline, Data de status, Propriedades, Cálculo, Importar/Exportar, Impressão.
 - **Ver**: Visualizações (Gantt, Task Sheet, Timeline, Form), Dividir painel, Zoom, Grade, Modo escuro.
-- **Formatar**: cores de barra, tema do Gantt, densidade, colunas.
+- **Formatar**: cores de barra, tema do Gantt, estilo das barras (Plano, Relevo, Camadas, Cartoon), colunas.
+- **MCP**: conectar agentes ao projeto (guia de conexão por OAuth, com a URL restrita ao projeto).
 - **Contextuais** (aparecem só quando relevante): `Formatar` para Gantt, `Agrupar/Filtrar` para seleção.
 
 Comportamento: cada botão mostra atalho em tooltip após 500 ms; botões com efeito imediato (Zoom, Mostrar crítico) funcionam como toggle com estado ativo visível.
@@ -138,7 +139,7 @@ Comportamento: cada botão mostra atalho em tooltip após 500 ms; botões com ef
 
 ```
 [● Agendamento: Manual/Automático] [Tarefas: 42 | Selecionadas: 3] 
-[Zoom: Mês] ──●──────── [100%] [Salvo às 14:32] [Tema] [Densidade]
+[Zoom: Mês] ──●──────── [100%] [Salvo às 14:32] [Tema]
 ```
 
 O slider de zoom é o mesmo controle de zoom do Gantt (espelhado).
@@ -311,7 +312,7 @@ De baixo para cima (cada camada é um elemento de renderização independente, o
 1. **Grid temporal**: linhas verticais (unidade menor), linhas fortes (unidade maior), linhas horizontais por linha de tarefa.
 2. **Não útil**: sombra `--nonworking` (sábado/domingo/feriados/turnos) com opacidade 0.5–0.6, mais escura no modo escuro.
 3. **Barras**: summary, tarefa, milestone, baseline, segmentos (splits).
-4. **Progresso**: preenchimento interno da barra com barras/gradiente diagonal.
+4. **Progresso**: preenchimento em tom de verde, com filete escuro marcando o fim do progresso.
 5. **Links**: caminho ortogonal com cantos arredondados + ponta de seta.
 6. **Marcadores**: today line, status date, deadline, restrições, marcos sem tarefa.
 7. **Seleção/interação**: highlight de cadeia condutora, guias de drag, preview de novo link, marquee.

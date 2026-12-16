@@ -1,20 +1,29 @@
 /**
- * Aparência da aplicação: tema (claro/escuro/auto) e densidade de linhas.
- * Aplica os atributos no elemento raiz e a variável de altura de linha,
- * de modo que todo o CSS responda sem recarregar a página.
+ * Aparência da aplicação: tema (claro/escuro/auto) e paleta de cor.
+ * A densidade de linhas é fixa (confortável); só o tema e a paleta são
+ * configuráveis, aplicados no elemento raiz sem recarregar a página.
  *
  * Fonte: docs/Design.md §2 e PRD RF-P04.
  */
 
 export type ThemeName = "light" | "dark" | "auto";
-export type DensityName = "compact" | "comfortable" | "wide";
 export type ResolvedTheme = "light" | "dark";
 /** Paletas de cor (specs/ui-shell — "Paletas de cor"). */
 export type PaletteName = "indigo" | "emerald" | "amber" | "slate" | "violet";
+/** Estilos de barra do Gantt (specs/gantt-view — "Estilo das barras"). */
+export type GanttStyle = "flat" | "relief" | "layers" | "comic";
 
-export const DENSITIES: readonly DensityName[] = ["compact", "comfortable", "wide"];
 export const THEMES: readonly ThemeName[] = ["light", "dark", "auto"];
 export const PALETTES: readonly PaletteName[] = ["indigo", "emerald", "amber", "slate", "violet"];
+export const GANTT_STYLES: readonly GanttStyle[] = ["flat", "relief", "layers", "comic"];
+
+/** Rótulos dos estilos de barra do Gantt. */
+export const GANTT_STYLE_LABELS: Record<GanttStyle, string> = {
+  flat: "Plano",
+  relief: "Relevo",
+  layers: "Camadas",
+  comic: "Cartoon",
+};
 
 /** Cor de amostragem de cada paleta (espelha o `--accent` do tokens.css). */
 export const PALETTE_SWATCH: Record<PaletteName, string> = {
@@ -25,22 +34,16 @@ export const PALETTE_SWATCH: Record<PaletteName, string> = {
   violet: "#6d28d9",
 };
 
-/** Alturas de linha por densidade (px), espelhadas em tokens.css. */
-export const ROW_HEIGHTS: Record<DensityName, number> = {
-  compact: 24,
-  comfortable: 28,
-  wide: 34,
-};
+/** Altura de linha fixa (px), espelhada em tokens.css (`--row-height`). */
+export const ROW_HEIGHT = 28;
 
 export interface Appearance {
   theme: ThemeName;
-  density: DensityName;
   palette: PaletteName;
 }
 
 export const DEFAULT_APPEARANCE: Appearance = {
   theme: "auto",
-  density: "comfortable",
   palette: "indigo",
 };
 
@@ -51,19 +54,18 @@ export function resolveTheme(theme: ThemeName, prefersDark: boolean): ResolvedTh
 }
 
 /**
- * Aplica tema, densidade e paleta ao elemento raiz, definindo `data-theme`,
- * `data-density`, `data-palette` e a variável `--row-height`.
+ * Aplica tema e paleta ao elemento raiz, definindo `data-theme` e
+ * `data-palette`.
  */
 export function applyAppearance(root: HTMLElement, appearance: Appearance): ResolvedTheme {
   const prefersDark =
     typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-color-scheme: dark)").matches;
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-color-scheme: dark)").matches
+      : false;
 
   const resolved = resolveTheme(appearance.theme, prefersDark);
   root.setAttribute("data-theme", resolved);
-  root.setAttribute("data-density", appearance.density);
   root.setAttribute("data-palette", appearance.palette);
-  root.style.setProperty("--row-height", `${ROW_HEIGHTS[appearance.density]}px`);
   return resolved;
 }

@@ -3,7 +3,6 @@ import {
   applyAppearance,
   PALETTES,
   type Appearance,
-  type DensityName,
   type PaletteName,
   type ThemeName,
 } from "./theme";
@@ -17,61 +16,63 @@ function isPalette(value: unknown): value is PaletteName {
   return typeof value === "string" && (PALETTES as readonly string[]).includes(value);
 }
 
-function readStored(): Appearance {
-  if (typeof localStorage === "undefined") return { theme: "auto", density: "comfortable", palette: "indigo" };
+function readStored(): Partial<Appearance> {
+  if (typeof localStorage === "undefined") return {};
   try {
     const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (!raw) return { theme: "auto", density: "comfortable", palette: "indigo" };
+    if (!raw) return {};
     const parsed = JSON.parse(raw) as Partial<Appearance>;
     return {
-      theme: parsed.theme ?? "auto",
-      density: parsed.density ?? "comfortable",
-      palette: isPalette(parsed.palette) ? parsed.palette : "indigo",
+      ...(parsed.theme === "light" || parsed.theme === "dark" || parsed.theme === "auto"
+        ? { theme: parsed.theme }
+        : {}),
+      ...(isPalette(parsed.palette) ? { palette: parsed.palette } : {}),
     };
   } catch {
-    return { theme: "auto", density: "comfortable", palette: "indigo" };
+    return {};
   }
 }
 
 /**
- * Mantém tema, densidade e paleta (guardados no `uiStore`) aplicados ao
- * documento e persistidos localmente. O cache local dá o boot instantâneo;
- * a preferência da conta vem do servidor pelo `AuthProvider`
+ * Mantém tema e paleta (guardados no `uiStore`) aplicados ao documento e
+ * persistidos localmente. O cache local dá o boot instantâneo; a preferência
+ * da conta vem do servidor pelo `AuthProvider`
  * (specs/user-profile — "Aparência guardada na conta").
+ *
+ * A densidade de linhas não é mais configurável: só o modo confortável.
  */
 export function useAppearance() {
   const theme = useUiStore((state) => state.theme);
-  const density = useUiStore((state) => state.density);
   const palette = useUiStore((state) => state.palette);
+  const ganttStyle = useUiStore((state) => state.ganttStyle);
   const setTheme = useUiStore((state) => state.setTheme);
-  const setDensity = useUiStore((state) => state.setDensity);
   const setPalette = useUiStore((state) => state.setPalette);
 
   // Restaura a preferência salva uma única vez.
   useEffect(() => {
     const stored = readStored();
     const current = useUiStore.getState();
-    if (stored.theme !== current.theme) current.setTheme(stored.theme);
-    if (stored.density !== current.density) current.setDensity(stored.density);
-    if (stored.palette !== current.palette) current.setPalette(stored.palette);
+    if (stored.theme && stored.theme !== current.theme) current.setTheme(stored.theme);
+    if (stored.palette && stored.palette !== current.palette) current.setPalette(stored.palette);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    applyAppearance(document.documentElement, { theme, density, palette });
+    applyAppearance(document.documentElement, { theme, palette });
+    // estilo das barras do Gantt: atributo global para o CSS de variantes
+    document.documentElement.setAttribute("data-gantt-style", ganttStyle);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme, density, palette }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme, palette }));
     } catch {
       // armazenamento indisponível: a sessão continua funcionando
     }
-  }, [theme, density, palette]);
+  }, [theme, palette, ganttStyle]);
 
-  const appearance: Appearance = { theme, density, palette };
+  const appearance: Appearance = { theme, palette };
 
   return {
     appearance,
     setTheme: (next: ThemeName) => setTheme(next),
-    setDensity: (next: DensityName) => setDensity(next),
     setPalette: (next: PaletteName) => setPalette(next),
   };
 }

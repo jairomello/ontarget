@@ -10,7 +10,7 @@ import {
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { ApiError, api, setUnauthorizedHandler, type AuthUser } from "../../lib/api";
 import { useUiStore } from "../../store/uiStore";
-import type { DensityName, PaletteName, ThemeName } from "../../ui/theme";
+import type { PaletteName, ThemeName } from "../../ui/theme";
 import styles from "./auth.module.css";
 
 /**
@@ -143,14 +143,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const applyUser = useCallback((next: AuthUser) => setUser(next), []);
 
-  // Preferências vêm da conta: aplica tema, densidade e paleta no carregamento
+  // Preferências vêm da conta: aplica tema e paleta no carregamento
   // (specs/user-profile — "Aparência guardada na conta"). O `localStorage` já
   // deu o boot instantâneo; aqui a verdade do servidor prevalece.
   useEffect(() => {
     if (status !== "authenticated" || !user) return;
     const current = useUiStore.getState();
     if (current.theme !== user.theme) current.setTheme(user.theme as ThemeName);
-    if (current.density !== user.density) current.setDensity(user.density as DensityName);
     if (current.palette !== user.palette) current.setPalette(user.palette as PaletteName);
   }, [status, user]);
 

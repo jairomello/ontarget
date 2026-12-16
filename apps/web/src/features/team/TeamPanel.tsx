@@ -1,6 +1,7 @@
-import { DAY_MS, durationBetween, type Calendar } from "@ontarget/core";
+import { DAY_MS, durationBetween, createTimeScale, type Calendar } from "@ontarget/core";
 import { useMemo, useRef, useState } from "react";
 import { formatDuration } from "../../lib/format";
+import { BAND_HEIGHT, bandsFor } from "../gantt/header";
 import { useOverallocation } from "../shared/overallocation";
 import { selectActiveCalendar, toCoreCalendar, useDomainStore } from "../../store/domainStore";
 import { useUiStore } from "../../store/uiStore";
@@ -30,8 +31,11 @@ interface Segment {
  * trabalho" e "Reatribuição no painel"): para cada pessoa, uma faixa no mesmo
  * zoom do Gantt com as tarefas atribuídas, os períodos superalocados com a
  * razão demanda/capacidade e a possibilidade de reatribuir por arrastar.
+ *
+ * `embedded` renderiza o conteúdo dentro da visão Equipe do workspace, sem
+ * modal; sem ele, abre como diálogo sobre `panels.team`.
  */
-export function TeamPanel() {
+export function TeamPanel({ embedded = false }: { embedded?: boolean } = {}) {
   const open = useUiStore((state) => state.panels.team);
   const setPanel = useUiStore((state) => state.setPanel);
   const pxPerDay = useUiStore((state) => state.zoom.pxPerDay);
@@ -59,17 +63,26 @@ export function TeamPanel() {
     return { min, max, origin: min - MARGIN_DAYS * DAY_MS, end: max + MARGIN_DAYS * DAY_MS };
   }, [tasks]);
 
+  const px = (date: number) => ((date - (bounds?.origin ?? 0)) / DAY_MS) * pxPerDay;
+  const stripWidth = bounds ? Math.max(120, px(bounds.end)) : 120;
+
+  // régua temporal com as mesmas faixas/ticks do Gantt (docs/Design.md §7)
+  const scale = useMemo(
+    () => createTimeScale({ pxPerDay, originMs: bounds?.origin ?? 0, widthPx: stripWidth }),
+    [pxPerDay, bounds, stripWidth],
+  );
+  const ticks = useMemo(() => scale.ticks(), [scale]);
+  const bands = bandsFor(pxPerDay);
+
   const calendar = useMemo<Calendar | null>(() => {
     if (!active) return null;
     return toCoreCalendar(useDomainStore.getState(), active.id);
     // calendários/exceções invalidam o cache: o calendário muda com eles
   }, [active, calendars, exceptions]);
 
-  if (!open) return null;
+  if (!embedded && !open) return null;
 
   const close = () => setPanel("team", false);
-  const px = (date: number) => ((date - (bounds?.origin ?? 0)) / DAY_MS) * pxPerDay;
-  const stripWidth = bounds ? Math.max(120, px(bounds.end)) : 120;
 
   const people = Object.values(resources)
     .filter((resource) => resource.active)
@@ -158,44 +171,66 @@ export function TeamPanel() {
     window.addEventListener("pointerup", onUp);
   };
 
-  return (
-    <div
-      className={styles.backdrop}
-      data-testid="team-backdrop"
-      onClick={close}
-      role="presentation"
-    >
-      <div
-        className={styles.panel}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Equipe"
-        data-testid="team-panel"
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            event.stopPropagation();
-            close();
-          }
-        }}
-      >
+  const content = (
+    <>
         <header className={styles.header}>
           <h2 className={styles.title}>Equipe</h2>
           <span className={styles.legend}>
             <span className={styles.legendSwatch} aria-hidden="true" /> superalocado
           </span>
-          <button
-            type="button"
-            className={styles.close}
-            data-testid="team-close"
-            onClick={close}
-          >
-            Esc
-          </button>
+          {!embedded && (
+            <button
+              type="button"
+              className={styles.close}
+              data-testid="team-close"
+              onClick={close}
+            >
+              Esc
+            </button>
+          )}
         </header>
 
         <div className={styles.body}>
+          {/* régua temporal: mesmas faixas/ticks do Gantt, alinhada às faixas */}
+          <div className={styles.scaleRow} data-testid="team-scale">
+            <div className={styles.scaleSpacer} aria-hidden="true" />
+            <div
+              className={styles.scaleBands}
+              style={{ width: stripWidth, height: bands.length * BAND_HEIGHT }}
+            >
+              {bands.map((band, bandIndex) => {
+                const bandTicks = ticks.header.find((entry) => entry.band === band)?.ticks ?? [];
+                return (
+                  <div
+                    key={band}
+                    className={styles.scaleBand}
+                    style={{ height: BAND_HEIGHT, top: bandIndex * BAND_HEIGHT }}
+                    data-testid={`team-scale-band-${band}`}
+                  >
+                    {bandTicks.map((tick) => {
+                      // ticks do calendário podem começar antes da janela:
+                      // recorta à área visível para o rótulo não sair cortado
+                      const left = px(tick.at);
+                      const clippedLeft = Math.max(0, left);
+                      const clippedRight = Math.min(stripWidth, left + tick.width);
+                      const width = clippedRight - clippedLeft;
+                      if (width <= 0) return null;
+                      return (
+                        <span
+                          key={tick.at}
+                          className={styles.scaleTick}
+                          style={{ left: clippedLeft, width }}
+                        >
+                          {tick.label}
+                        </span>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
           {people.length === 0 ? (
             <p className={styles.empty} data-testid="team-people-empty">
               Nenhuma pessoa cadastrada — use o painel Recursos.
@@ -291,6 +326,40 @@ export function TeamPanel() {
             })
           )}
         </div>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div className={styles.embedded} role="region" aria-label="Equipe" data-testid="team-panel">
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={styles.backdrop}
+      data-testid="team-backdrop"
+      onClick={close}
+      role="presentation"
+    >
+      <div
+        className={styles.panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Equipe"
+        data-testid="team-panel"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+          }
+        }}
+      >
+        {content}
       </div>
     </div>
   );

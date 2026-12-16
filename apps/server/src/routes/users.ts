@@ -69,6 +69,7 @@ function publicUser(user: import("../db/schema").User) {
     email: user.email,
     name: user.name,
     hasAvatar: user.avatarPath !== null,
+    role: user.role,
     theme: user.theme,
     density: user.density,
     palette: user.palette,

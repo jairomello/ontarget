@@ -14,7 +14,7 @@ import {
   type LinkType,
 } from "@ontarget/core";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ContextMenu, type MenuItem } from "../../ui/ContextMenu";
 import { notifyScroll, subscribeScroll } from "../shared/scrollSync";
 import { getGanttApi, registerGanttApi, type FitMode } from "./ganttApi";
@@ -27,7 +27,7 @@ import { useOverallocation } from "../shared/overallocation";
 import { useQueryRows } from "../shared/query";
 import { useSelectedBaseline } from "../shared/tracking";
 import { useUiStore } from "../../store/uiStore";
-import { ROW_HEIGHTS } from "../../ui/theme";
+import { ROW_HEIGHT } from "../../ui/theme";
 import styles from "./GanttView.module.css";
 
 const DAY_MS_CONST = DAY_MS;
@@ -83,14 +83,13 @@ export function GanttView() {
   const overallocation = useOverallocation();
   const tracking = useSelectedBaseline();
   const pxPerDay = useUiStore((state) => state.zoom.pxPerDay);
-  const density = useUiStore((state) => state.density);
   const activeView = useUiStore((state) => state.activeView);
   const query = useUiStore((state) => state.query);
   const statusDate = useDomainStore((state) => state.statusDate);
   const setSelection = useUiStore((state) => state.setSelection);
   const toggleRow = useUiStore((state) => state.toggleRow);
 
-  const rowHeight = ROW_HEIGHTS[density];
+  const rowHeight = ROW_HEIGHT;
   const headerHeight = headerHeightFor(pxPerDay);
   const bands = bandsFor(pxPerDay);
 
@@ -1204,6 +1203,7 @@ export function GanttView() {
               const classes = [
                 styles.bar,
                 styles[bar.kind as keyof typeof styles] ?? styles.task,
+                bar.kind === "task" && task?.schedulingMode === "manual" ? styles.manual : "",
                 isPreview ? styles.dragging : "",
                 linking?.overId === bar.id ? (linking.valid ? styles.linkTarget : styles.linkInvalid) : "",
                 shake === bar.id ? styles.shake : "",
@@ -1213,11 +1213,19 @@ export function GanttView() {
                 .filter(Boolean)
                 .join(" ");
 
+              // identificação do processo: nome dentro da barra quando há
+              // espaço, ao lado quando estreita; marcos sempre ao lado
+              const labelInside = bar.kind !== "milestone" && width >= 64;
+              const showLabel = bar.kind === "milestone" || width >= 12;
+              const labelStyle = labelInside
+                ? { left: left + 6, width: width - 12, top: bar.y, height: bar.height }
+                : { left: left + width + 6, top: bar.y, height: bar.height, maxWidth: 220 };
+
               return (
-                <div
-                  key={bar.id}
-                  className={classes}
-                  data-testid="gantt-bar"
+                <Fragment key={bar.id}>
+                  <div
+                    className={classes}
+                    data-testid="gantt-bar"
                   data-task-id={bar.id}
                   data-kind={bar.kind}
                   data-critical={
@@ -1269,7 +1277,21 @@ export function GanttView() {
                       />
                     </>
                   )}
-                </div>
+                  </div>
+                  {showLabel && (
+                    <span
+                      className={[
+                        styles.barLabel,
+                        labelInside ? styles.barLabelInside : styles.barLabelOutside,
+                      ].join(" ")}
+                      data-testid="bar-label"
+                      data-task-id={bar.id}
+                      style={labelStyle}
+                    >
+                      {bar.name}
+                    </span>
+                  )}
+                </Fragment>
               );
             })}
           </div>

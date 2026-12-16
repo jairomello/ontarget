@@ -12,10 +12,12 @@
     "db:tables": "bun scripts/list-tables.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@ontarget/core": "workspace:*",
     "@ontarget/shared": "workspace:*",
     "drizzle-orm": "^0.45.2",
-    "hono": "^4.11.11"
+    "hono": "^4.11.11",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.11"

@@ -32,7 +32,7 @@ O usuário mantém o domínio mental do MS Project (estrutura WBS, dependências
 
 1. Reproduzir as funcionalidades essenciais do MS Project 2010 selecionadas pelo usuário (§5), com paridade de comportamento no agendamento e no tracking.
 2. Entregar um **Gantt Chart de acabamento excepcional**: barras legíveis em qualquer escala, links com geometria precisa, zoom contínuo e suave, e feedback visual consistente.
-3. Oferecer experiência moderna: tema claro/escuro, densidade ajustável, atalhos de teclado completos, undo/redo global, edição inline estilo Excel.
+3. Oferecer experiência moderna: tema claro/escuro, atalhos de teclado completos, undo/redo global, edição inline estilo Excel.
 4. Manter o app leve e rápido: abertura de projeto com 5.000 tarefas em < 1,5 s, zoom sem jank.
 
 ### 2.2 Métricas de sucesso
@@ -75,7 +75,7 @@ O usuário mantém o domínio mental do MS Project (estrutura WBS, dependências
 - Campos personalizados, códigos de WBS, tabelas/visões/filtros/grupos personalizados.
 - Importação JSON/CSV a partir de template + exportação JSON/CSV.
 - Impressão/PDF com escalas de tempo, cabeçalho, rodapé e legenda.
-- Undo/redo global, tema claro/escuro, densidade de linhas.
+- Undo/redo global, tema claro/escuro.
 
 ### 4.2 Fora do escopo (v1)
 
@@ -166,7 +166,7 @@ Códigos `2.x`, `5.x`, `6.x`, `7.x`, `9.x` referenciam a lista original do MS Pr
 | RF-P01 | P0 | Portfólio: listar projetos com nome, datas, % geral, nº de tarefas, atualização; abrir, duplicar, arquivar, excluir. |
 | RF-P02 | P0 | Persistência local em SQLite via Bun; sem perda de dados entre sessões (autosave). |
 | RF-P03 | P0 | Undo/redo global (≥ 100 passos) para edições de estrutura, datas, dependências e atribuições. |
-| RF-P04 | P0 | Tema claro/escuro, densidade de linhas (compacta/confortável) e paleta de cor, aplicados na hora e persistidos **na conta** (valem em qualquer navegador). |
+| RF-P04 | P0 | Tema claro/escuro e paleta de cor, aplicados na hora e persistidos **na conta** (valem em qualquer navegador); altura de linha fixa (confortável). |
 | RF-P05 | P1 | Biblioteca global (Global.MPT): visões, filtros, calendários, grupos e códigos reutilizáveis entre projetos. |
 | RF-P06 | P0 | Atalhos de teclado completos, sem conflito com a digitação em células, e documentados em overlay (`?`). O app deve ser plenamente operável sem mouse. |
 

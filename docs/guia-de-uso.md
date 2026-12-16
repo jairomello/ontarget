@@ -15,10 +15,15 @@ MS Project 2010 (Bun + SQLite + React). Documentos de referência:
 - **Menu de perfil** (canto direito da barra): mostra foto (ou iniciais),
   nome e e-mail, e leva a **Conta e preferências** e **Chaves de API (MCP)**;
   `Esc` fecha e as setas percorrem as ações. O mesmo menu tem troca rápida de
-  tema, densidade e paleta.
+  tema e paleta.
 - **Conta** (`/conta`): troca a foto (com recorte antes do envio), o nome de
   exibição, a senha (a atual é exigida e as outras sessões são encerradas),
-  a aparência e as chaves. E-mail é somente leitura.
+  a aparência e as conexões MCP. E-mail é somente leitura.
+- **Administração** (`/admin`, só administradores): console com seções de
+  usuários (convites, papéis e reset de senha), permissões, tenants,
+  autenticação, IA, MCP, integrações e observabilidade. As entradas ficam na
+  tela **Projetos** e no menu de perfil; a senha temporária de convite/reset
+  é exibida uma única vez.
 - **Redefinir a senha sem e-mail**: pare o app e rode
   `bun run auth:reset` (lista as contas) e `bun run auth:reset <e-mail>` para
   gerar uma nova senha — o valor é impresso uma única vez.
@@ -53,8 +58,13 @@ um toast de 10 segundos.
 
 - Zoom: `Ctrl`+scroll centrado no ponteiro, presets na barra de status,
   `Ctrl+0` ajusta ao projeto e `Ctrl+1` à seleção.
-- **Caminho crítico**: o destaque (barras e linhas críticas) vem ligado por
-  padrão; alterne na aba **Ver** da barra de comandos, como no MS Project.
+- **Caminho crítico**: o destaque (barras e linhas críticas) vem desligado por
+  padrão; ative-o na aba **Ver** da barra de comandos quando quiser exibi-lo.
+- **Estilo das barras**: na aba **Formatar**, escolha entre **Plano**
+  (padrão), **Relevo** (3D), **Camadas** (textura e sombra deslocada) e
+  **Cartoon**; a escolha vale para o Gantt inteiro e é lembrada entre
+  sessões. Todas as barras mostram o nome da tarefa (dentro quando há
+  espaço, ao lado quando são estreitas).
 - Barras: arraste para reagendar (tarefas automáticas perguntam antes),
   arraste as bordas para mudar duração; arraste do manipulador de uma barra
   até outra para criar vínculo.
@@ -89,10 +99,26 @@ reatribuir por arraste.
 
 ## Timeline
 
-Faixa no topo com os itens do projeto: arraste tarefas da grade para a
-Timeline ou use **Adicionar**; arraste as extremidades para recortar o
-intervalo exibido no Gantt (com sincronização opcional); personalize cor,
-rótulo e tipo por item; exporte em PNG ou copie para a área de transferência.
+Começa **oculta por padrão**; ative pelo botão **Timeline** na barra de
+status (ou na aba **Ver**). Faixa no topo com os itens do projeto: arraste
+tarefas da grade para a Timeline ou use **Adicionar**; arraste as
+extremidades para recortar o intervalo exibido no Gantt (com sincronização
+opcional); personalize cor, rótulo e tipo por item; exporte em PNG ou copie
+para a área de transferência.
+
+- **Compartilhamento** (specs/sharing): o dono compartilha cada projeto pelo
+  botão **Compartilhar** (no card do portfólio ou na aba **Projeto**) com
+  papel **Pode editar** ou **Somente leitura**. O portfólio filtra por
+  escopo (Meus e compartilhados / Só meus / Compartilhados comigo), mostra
+  selo do papel nos projetos alheios e ordena pelo mais recente. Excluir e
+  gerenciar o acesso são só do dono; leitores não escrevem.
+
+- **Integrações (MCP)**: na aba **MCP** → **Conectar agente**, a URL do MCP
+  daquele projeto (restrita a ele) com instruções prontas para Claude Code,
+  OpenCode, Codex e config genérica. No perfil → **Conexões MCP**, a conexão
+  ampla (portfólio e todos os projetos), a lista de conexões OAuth ativas e o
+  botão de revogar. A autenticação é OAuth: na primeira chamada o agente abre
+  o navegador para você aprovar.
 
 ## Impressão
 
@@ -114,6 +140,6 @@ legenda. **Imprimir / Gerar PDF** usa o diálogo do navegador.
 
 - Operação completa por teclado (grade incluída); `?` abre a tabela de
   atalhos do escopo atual.
-- Tema claro/escuro/automático, densidade de linhas e paleta de cor no menu de perfil (e na página de conta), salvos na conta.
+- Tema claro/escuro/automático e paleta de cor no menu de perfil (e na página de conta), salvos na conta.
 - Contraste WCAG AA, foco visível, `prefers-reduced-motion` e
   `prefers-contrast` respeitados.

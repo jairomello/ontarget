@@ -34,18 +34,19 @@
 }
 
 .sheet {
-  border-right: 1px solid var(--border-default);
+  border-right: 2px solid var(--border-strong);
+  box-shadow: none;
 }
 
 /* ------------------------------------------------------------- divisor */
 
-/* Encostado na borda esquerda do painel do Gantt, com folga para o
-   redimensionador da última coluna da grade não ficar sob ele. */
+/* Encostado na borda esquerda do painel do Gantt: a linha fica exatamente
+   sobre o `border-right` da grade (2px, terminando na origem do Gantt). */
 .splitter {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 5px;
+  left: -2px;
   z-index: 6;
   width: 9px;
   cursor: col-resize;
@@ -59,9 +60,9 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 4px;
-  width: 1px;
-  background: var(--border-default);
+  left: 0;
+  width: 2px;
+  background: var(--border-strong);
 }
 
 .splitter:hover,
@@ -71,8 +72,8 @@
 
 .splitter:hover::after,
 .splitterActive::after {
-  width: 2px;
-  left: 3.5px;
+  width: 3px;
+  left: -0.5px;
   background: var(--accent);
 }
 

@@ -14,6 +14,7 @@ const USER: AuthUser = {
   email: "dono@exemplo.org",
   name: "Dono",
   hasAvatar: false,
+  role: "admin",
   theme: "auto",
   density: "comfortable",
   palette: "indigo",
@@ -22,14 +23,14 @@ const USER: AuthUser = {
 let restore: (() => void) | undefined;
 
 beforeEach(() => {
-  useUiStore.setState({ theme: "auto", density: "comfortable", palette: "indigo" });
+  useUiStore.setState({ theme: "auto", palette: "indigo" });
 });
 
 afterEach(() => {
   restore?.();
   restore = undefined;
   cleanup();
-  useUiStore.setState({ theme: "auto", density: "comfortable", palette: "indigo" });
+  useUiStore.setState({ theme: "auto", palette: "indigo" });
 });
 
 /** Componente que aplica a aparência no documento, como faz o Shell. */
@@ -48,7 +49,7 @@ async function waitFound(result: RenderResult, testId: string): Promise<HTMLElem
 }
 
 describe("aparência sincronizada com a conta", () => {
-  it("aplica tema, densidade e paleta da conta no carregamento", async () => {
+  it("aplica tema e paleta da conta no carregamento", async () => {
     const account: AuthUser = { ...USER, theme: "dark", density: "wide", palette: "violet" };
     restore = stubFetch((url) => {
       if (url.includes("/api/auth/state")) return json({ needsSetup: false });
@@ -73,7 +74,6 @@ describe("aparência sincronizada com a conta", () => {
     }
 
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
-    expect(document.documentElement.getAttribute("data-density")).toBe("wide");
     expect(document.documentElement.getAttribute("data-palette")).toBe("violet");
     expect(useUiStore.getState().palette).toBe("violet");
   });

@@ -11,7 +11,6 @@ const PROJECT_START = Date.UTC(2026, 0, 5);
 
 const PRESETS = ["hours", "days", "weeks", "months", "quarters", "years"];
 const THEMES = ["light", "dark"];
-const DENSITIES = ["comfortable", "compact"];
 
 async function seed(request: APIRequestContext): Promise<string> {
   const created = await request.post("/api/projects", {
@@ -81,7 +80,7 @@ async function seed(request: APIRequestContext): Promise<string> {
   return project.id;
 }
 
-test("suíte visual do Gantt: presets × temas × densidades", async ({ page, request }) => {
+test("suíte visual do Gantt: presets × temas", async ({ page, request }) => {
   test.setTimeout(300_000);
 
   const projectId = await seed(request);
@@ -89,39 +88,35 @@ test("suíte visual do Gantt: presets × temas × densidades", async ({ page, re
   await expect(page.getByTestId("gantt").first()).toBeVisible();
   await expect(page.getByTestId("gantt-bar").first()).toBeVisible();
 
-  // a captura é do elemento Gantt: sem a Timeline, ele ocupa a altura
-  // natural (as capturas medem o rendering do Gantt, não o layout da página)
-  await page.getByTestId("timeline-toggle").click();
+  // a captura é do elemento Gantt: a Timeline começa oculta por padrão e
+  // as capturas medem o rendering do Gantt, não o layout da página
   await expect(page.getByTestId("timeline")).toHaveCount(0);
 
   /** Troca a aparência pelo menu de perfil e o fecha (nada de menu na captura). */
-  const setAppearance = async (theme: string, density: string) => {
+  const setAppearance = async (theme: string) => {
     await page.getByTestId("profile-menu").click();
     await page.getByTestId("theme-select").selectOption(theme);
-    await page.getByTestId("density-select").selectOption(density);
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("profile-menu-panel")).toHaveCount(0);
   };
 
   for (const theme of THEMES) {
-    for (const density of DENSITIES) {
-      await setAppearance(theme, density);
+    await setAppearance(theme);
 
-      for (const preset of PRESETS) {
-        await page.getByTestId("zoom-preset").selectOption(preset);
-        await expect(page.getByTestId("zoom-preset")).toHaveValue(preset);
+    for (const preset of PRESETS) {
+      await page.getByTestId("zoom-preset").selectOption(preset);
+      await expect(page.getByTestId("zoom-preset")).toHaveValue(preset);
 
-        await expect(page.getByTestId("gantt")).toHaveScreenshot(
-          `gantt-${preset}-${theme}-${density}.png`,
-          {
-            animations: "disabled",
-            caret: "hide",
-            // a linha de hoje muda todo dia: mascara para manter a captura estável
-            mask: [page.getByTestId("today-line")],
-            maxDiffPixelRatio: 0.02,
-          },
-        );
-      }
+      await expect(page.getByTestId("gantt")).toHaveScreenshot(
+        `gantt-${preset}-${theme}.png`,
+        {
+          animations: "disabled",
+          caret: "hide",
+          // a linha de hoje muda todo dia: mascara para manter a captura estável
+          mask: [page.getByTestId("today-line")],
+          maxDiffPixelRatio: 0.02,
+        },
+      );
     }
   }
 });

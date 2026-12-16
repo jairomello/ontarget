@@ -1,6 +1,6 @@
 import { useAuth } from "../auth/AuthContext";
 import { useAccountAppearance } from "../auth/useAccountAppearance";
-import { DENSITIES, PALETTE_SWATCH, PALETTES, THEMES } from "../../ui/theme";
+import { PALETTE_SWATCH, PALETTES, THEMES } from "../../ui/theme";
 import styles from "./account.module.css";
 
 const THEME_LABELS: Record<string, string> = {
@@ -9,15 +9,9 @@ const THEME_LABELS: Record<string, string> = {
   auto: "Automático",
 };
 
-const DENSITY_LABELS: Record<string, string> = {
-  compact: "Compacta",
-  comfortable: "Confortável",
-  wide: "Ampla",
-};
-
 /**
- * Tema, densidade e paleta (specs/user-profile — "Aparência guardada na
- * conta"): aplica na hora e grava na conta; se o servidor recusar, restaura.
+ * Tema e paleta (specs/user-profile — "Aparência guardada na conta"):
+ * aplica na hora e grava na conta; se o servidor recusar, restaura.
  */
 export function AppearanceSection() {
   const { user } = useAuth();
@@ -45,26 +39,6 @@ export function AppearanceSection() {
               onClick={() => void persist({ theme })}
             >
               {THEME_LABELS[theme] ?? theme}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className={styles.optionGroup}>
-        <span className={styles.optionLabel} id="densidade-label">
-          Densidade
-        </span>
-        <div className={styles.segmented} role="group" aria-labelledby="densidade-label">
-          {DENSITIES.map((density) => (
-            <button
-              key={density}
-              type="button"
-              data-testid={`appearance-density-${density}`}
-              className={appearance.density === density ? styles.segmentActive : styles.segment}
-              aria-pressed={appearance.density === density}
-              onClick={() => void persist({ density })}
-            >
-              {DENSITY_LABELS[density] ?? density}
             </button>
           ))}
         </div>

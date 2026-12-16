@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { useMatch, useNavigate, Outlet } from "react-router";
+import { useLocation, useMatch, useNavigate, Outlet } from "react-router";
 import { useHotkeys } from "../commands";
 import { ProfileMenu } from "../features/auth/ProfileMenu";
 import { CalendarPanel } from "../features/calendars/CalendarPanel";
@@ -11,6 +11,8 @@ import { AlertsPanel } from "../features/tracking/AlertsPanel";
 import { FieldsPanel } from "../features/fields/FieldsPanel";
 import { FiltersPanel } from "../features/filters/FiltersPanel";
 import { ImportDialog } from "../features/import/ImportDialog";
+import { McpConnectDialog } from "../features/mcp/McpConnectDialog";
+import { ShareDialog } from "../features/sharing/ShareDialog";
 import {
   buildCsvExport,
   buildExportPayload,
@@ -34,6 +36,8 @@ import { useDomainStore } from "../store/domainStore";
 import { useUiStore, type PanelsState, type ViewKind } from "../store/uiStore";
 import { ShortcutsOverlay } from "../ui/ShortcutsOverlay";
 import { ZoomControls } from "../ui/ZoomControls";
+import { Icon } from "../ui/Icon";
+import { GANTT_STYLES, GANTT_STYLE_LABELS, type GanttStyle } from "../ui/theme";
 import { useAppearance } from "../ui/useAppearance";
 import styles from "./Shell.module.css";
 
@@ -44,17 +48,29 @@ const RIBBON_TABS: Array<{ id: string; label: string }> = [
   { id: "projeto", label: "Projeto" },
   { id: "ver", label: "Ver" },
   { id: "formatar", label: "Formatar" },
+  { id: "mcp", label: "MCP" },
 ];
+
+/** Ícones dos estilos de barra do Gantt (aba Formatar). */
+const GANTT_STYLE_ICON: Record<GanttStyle, "square" | "cube" | "layers" | "pen"> = {
+  flat: "square",
+  relief: "cube",
+  layers: "layers",
+  comic: "pen",
+};
 
 /**
  * Invólucro da aplicação (docs/Design.md §3):
  * barra de aplicação, barra de comandos, conteúdo e barra de status.
  */
 export function Shell() {
-  const { appearance, setTheme, setDensity } = useAppearance();
+  const { appearance, setTheme } = useAppearance();
   const navigate = useNavigate();
+  const location = useLocation();
   const projectMatch = useMatch("/p/:projectId");
   const [importOpen, setImportOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [integrationsOpen, setIntegrationsOpen] = useState(false);
   const columnState = useUiStore((state) => state.columnState);
   const customFields = useDomainStore((state) => state.customFields);
   const visibleRows = useQueryRows();
@@ -141,6 +157,8 @@ export function Shell() {
   const cellEditing = useUiStore((state) => state.cellEditing);
   const criticalVisible = useUiStore((state) => state.criticalVisible);
   const setCriticalVisible = useUiStore((state) => state.setCriticalVisible);
+  const ganttStyle = useUiStore((state) => state.ganttStyle);
+  const setGanttStyle = useUiStore((state) => state.setGanttStyle);
   const [activeTab, setActiveTab] = useState("tarefa");
   useHotkeys();
 
@@ -156,7 +174,7 @@ export function Shell() {
 
   const ribbonButton = (
     testid: string,
-    icon: string,
+    icon: ReactNode,
     label: string,
     onClick: () => void,
     options: { disabled?: boolean; pressed?: boolean } = {},
@@ -192,28 +210,28 @@ export function Shell() {
         return (
           <>
             {ribbonGroup("Estrutura", [
-              ribbonButton("ribbon-move-up", "↑", "Mover p/ cima", runGrid("grid.moveUp"), {
+              ribbonButton("ribbon-move-up", <Icon name="arrow-up" />, "Mover p/ cima", runGrid("grid.moveUp"), {
                 disabled: !hasSelection,
               }),
-              ribbonButton("ribbon-move-down", "↓", "Mover p/ baixo", runGrid("grid.moveDown"), {
+              ribbonButton("ribbon-move-down", <Icon name="arrow-down" />, "Mover p/ baixo", runGrid("grid.moveDown"), {
                 disabled: !hasSelection,
               }),
-              ribbonButton("ribbon-outdent", "←", "Outdentar", runGrid("grid.outdent"), {
+              ribbonButton("ribbon-outdent", <Icon name="outdent" />, "Outdentar", runGrid("grid.outdent"), {
                 disabled: !hasSelection,
               }),
-              ribbonButton("ribbon-indent", "→", "Indentar", runGrid("grid.indent"), {
+              ribbonButton("ribbon-indent", <Icon name="indent" />, "Indentar", runGrid("grid.indent"), {
                 disabled: !hasSelection,
               }),
             ])}
             {ribbonGroup("Tarefa", [
-              ribbonButton("ribbon-insert", "+", "Inserir", runGrid("grid.insertTask")),
+              ribbonButton("ribbon-insert", <Icon name="plus" />, "Inserir", runGrid("grid.insertTask")),
               ribbonButton(
                 "ribbon-insert-sub",
-                "⊕",
+                <Icon name="list-plus" />,
                 "Inserir subtarefa",
                 runGrid("grid.insertSubtask"),
               ),
-              ribbonButton("ribbon-delete", "✕", "Apagar", runGrid("grid.deleteTask"), {
+              ribbonButton("ribbon-delete", <Icon name="trash" />, "Apagar", runGrid("grid.deleteTask"), {
                 disabled: !hasSelection,
               }),
             ])}
@@ -222,10 +240,10 @@ export function Shell() {
 
       case "recurso":
         return ribbonGroup("Pessoas", [
-          ribbonButton("ribbon-resources", "◉", "Recursos", togglePanel("resources"), {
+          ribbonButton("ribbon-resources", <Icon name="users" />, "Recursos", togglePanel("resources"), {
             pressed: panels.resources,
           }),
-          ribbonButton("ribbon-team", "☰", "Painel de equipe", togglePanel("team"), {
+          ribbonButton("ribbon-team", <Icon name="team" />, "Painel de equipe", togglePanel("team"), {
             pressed: panels.team,
           }),
         ]);
@@ -234,50 +252,63 @@ export function Shell() {
         return (
           <>
             {ribbonGroup("Controle", [
-              ribbonButton("ribbon-baseline", "▱", "Baseline", togglePanel("baselines"), {
+              ribbonButton("ribbon-baseline", <Icon name="layers" />, "Baseline", togglePanel("baselines"), {
                 pressed: panels.baselines,
               }),
               ribbonButton(
                 "ribbon-statusdate",
-                "🕒",
+                <Icon name="calendar-clock" />,
                 "Data de status",
                 togglePanel("statusdate"),
                 { pressed: panels.statusdate },
               ),
             ])}
             {ribbonGroup("Dados", [
-              ribbonButton("import-open", "⤓", "Importar", () => setImportOpen(true)),
-              ribbonButton("export-json", "{ }", "Exportar JSON", exportJson),
-              ribbonButton("export-csv", "▤", "Exportar CSV", exportCsv),
+              ribbonButton("import-open", <Icon name="download" />, "Importar", () => setImportOpen(true)),
+              ribbonButton("export-json", <Icon name="braces" />, "Exportar JSON", exportJson),
+              ribbonButton("export-csv", <Icon name="table" />, "Exportar CSV", exportCsv),
+            ])}
+            {ribbonGroup("Compartilhamento", [
+              ribbonButton("ribbon-share", <Icon name="users" />, "Compartilhar", () => setShareOpen(true)),
             ])}
             {ribbonGroup("Saída", [
-              ribbonButton("print-open", "🖨", "Imprimir", () => {
+              ribbonButton("print-open", <Icon name="printer" />, "Imprimir", () => {
                 if (projectId) navigate(`/p/${projectId}/print`);
               }),
             ])}
           </>
         );
 
+      case "mcp":
+        return ribbonGroup("Conexão", [
+          ribbonButton(
+            "ribbon-mcp-connect",
+            <Icon name="plug" />,
+            "Conectar agente",
+            () => setIntegrationsOpen(true),
+          ),
+        ]);
+
       case "ver":
         return ribbonGroup("Painéis", [
-          ribbonButton("ribbon-details", "◧", "Detalhes", togglePanel("details"), {
+          ribbonButton("ribbon-details", <Icon name="panel-right" />, "Detalhes", togglePanel("details"), {
             pressed: panels.details,
           }),
-          ribbonButton("ribbon-timeline", "—", "Timeline", togglePanel("timeline"), {
+          ribbonButton("ribbon-timeline", <Icon name="panel-top" />, "Timeline", togglePanel("timeline"), {
             pressed: panels.timeline,
           }),
-          ribbonButton("ribbon-filters", "⚗", "Filtros", togglePanel("filters"), {
+          ribbonButton("ribbon-filters", <Icon name="funnel" />, "Filtros", togglePanel("filters"), {
             pressed: panels.filters,
           }),
-          ribbonButton("ribbon-views", "☆", "Visões", togglePanel("views"), {
+          ribbonButton("ribbon-views", <Icon name="eye" />, "Visões", togglePanel("views"), {
             pressed: panels.views,
           }),
-          ribbonButton("ribbon-fields", "⚑", "Campos", togglePanel("fields"), {
+          ribbonButton("ribbon-fields", <Icon name="flag" />, "Campos", togglePanel("fields"), {
             pressed: panels.fields,
           }),
           ribbonButton(
             "ribbon-critical",
-            "✱",
+            <Icon name="activity" />,
             "Caminho crítico",
             () => setCriticalVisible(!criticalVisible),
             { pressed: criticalVisible },
@@ -288,39 +319,32 @@ export function Shell() {
         return (
           <>
             {ribbonGroup("Tema", [
-              ribbonButton("ribbon-theme-light", "☀", "Claro", () => setTheme("light"), {
+              ribbonButton("ribbon-theme-light", <Icon name="sun" />, "Claro", () => setTheme("light"), {
                 pressed: appearance.theme === "light",
               }),
               ribbonButton(
                 "ribbon-theme-auto",
-                "◐",
+                <Icon name="monitor" />,
                 "Automático",
                 () => setTheme("auto"),
                 { pressed: appearance.theme === "auto" },
               ),
-              ribbonButton("ribbon-theme-dark", "☾", "Escuro", () => setTheme("dark"), {
+              ribbonButton("ribbon-theme-dark", <Icon name="moon" />, "Escuro", () => setTheme("dark"), {
                 pressed: appearance.theme === "dark",
               }),
             ])}
-            {ribbonGroup("Densidade", [
-              ribbonButton(
-                "ribbon-density-compact",
-                "≡",
-                "Compacta",
-                () => setDensity("compact"),
-                { pressed: appearance.density === "compact" },
+            {ribbonGroup(
+              "Gantt",
+              GANTT_STYLES.map((style) =>
+                ribbonButton(
+                  `gantt-style-${style}`,
+                  <Icon name={GANTT_STYLE_ICON[style]} />,
+                  GANTT_STYLE_LABELS[style],
+                  () => setGanttStyle(style),
+                  { pressed: ganttStyle === style },
+                ),
               ),
-              ribbonButton(
-                "ribbon-density-comfortable",
-                "☰",
-                "Confortável",
-                () => setDensity("comfortable"),
-                { pressed: appearance.density === "comfortable" },
-              ),
-              ribbonButton("ribbon-density-wide", "▤", "Ampla", () => setDensity("wide"), {
-                pressed: appearance.density === "wide",
-              }),
-            ])}
+            )}
           </>
         );
 
@@ -333,17 +357,31 @@ export function Shell() {
     <div className={styles.shell} data-app-shell="root" data-testid="app-shell">
       <header className={styles.appBar} data-testid="app-bar">
         <div className={styles.brandGroup}>
-          <a className={styles.brand} href="/" data-testid="brand">
-            <span className={styles.brandMark} aria-hidden="true">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="9.2" stroke="currentColor" strokeWidth="1.8" opacity="0.5" />
-                <circle cx="12" cy="12" r="5.2" stroke="currentColor" strokeWidth="1.8" opacity="0.8" />
-                <circle cx="12" cy="12" r="2" fill="currentColor" />
-              </svg>
-            </span>
-            <span className={styles.brandName}>ontarget</span>
-          </a>
-          <span className={styles.brandHint}>planejamento de projetos</span>
+          <div className={styles.brandRow}>
+            <a className={styles.brand} href="/" data-testid="brand">
+              <span className={styles.brandMark} aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="9.2" stroke="currentColor" strokeWidth="1.8" opacity="0.5" />
+                  <circle cx="12" cy="12" r="5.2" stroke="currentColor" strokeWidth="1.8" opacity="0.8" />
+                  <circle cx="12" cy="12" r="2" fill="currentColor" />
+                </svg>
+              </span>
+              <span className={styles.brandName}>ontarget</span>
+            </a>
+            <span className={styles.brandHint}>planejamento de projetos</span>
+          </div>
+
+          {location.pathname !== "/" && (
+            <button
+              type="button"
+              className={styles.backLink}
+              data-testid="back-to-projects"
+              onClick={() => navigate("/")}
+            >
+              <Icon name="arrow-left" size={12} />
+              Voltar para projetos
+            </button>
+          )}
         </div>
 
         <div className={styles.appActions}>
@@ -370,7 +408,13 @@ export function Shell() {
         </div>
       </header>
 
-      <nav className={styles.commandBar} data-testid="command-bar" aria-label="Comandos">
+      {/* barra de comandos é escopo de projeto: só existe dentro de /p/:id */}
+      {projectMatch && (
+        <nav
+          className={styles.commandBar}
+          data-testid="command-bar"
+          aria-label="Comandos"
+        >
         <div className={styles.tabRow}>
           {RIBBON_TABS.map((tab) => (
             <button
@@ -437,19 +481,26 @@ export function Shell() {
             {ribbonContent(projectMatch?.params.projectId)}
           </div>
         )}
-      </nav>
+        </nav>
+      )}
 
       <main className={styles.content} data-testid="content">
         <Outlet />
       </main>
 
       <footer className={styles.statusBar} data-testid="status-bar">
-        <span data-testid="status-focus">Foco: {focus === "grid" ? "Task Sheet" : "Gantt"}</span>
+        <span
+          data-testid="status-focus"
+          title={`Foco: ${focus === "grid" ? "Task Sheet" : "Gantt"}`}
+        >
+          Foco: {focus === "grid" ? "Task Sheet" : "Gantt"}
+        </span>
         <button
           type="button"
           className={styles.statusButton}
           data-testid="details-toggle"
           aria-pressed={detailsOpen}
+          title="Detalhes"
           onClick={() => setPanel("details", !detailsOpen)}
         >
           Detalhes
@@ -459,6 +510,7 @@ export function Shell() {
           className={styles.statusButton}
           data-testid="timeline-toggle"
           aria-pressed={timelineOpen}
+          title="Timeline"
           onClick={() => setPanel("timeline", !timelineOpen)}
         >
           Timeline
@@ -468,6 +520,7 @@ export function Shell() {
           className={styles.statusButton}
           data-testid="calendars-toggle"
           aria-pressed={calendarsOpen}
+          title="Calendários"
           onClick={() => setPanel("calendars", !calendarsOpen)}
         >
           Calendários
@@ -477,6 +530,7 @@ export function Shell() {
           className={styles.statusButton}
           data-testid="resources-toggle"
           aria-pressed={resourcesOpen}
+          title="Recursos"
           onClick={() => setPanel("resources", !resourcesOpen)}
         >
           Recursos
@@ -486,6 +540,7 @@ export function Shell() {
           className={styles.statusButton}
           data-testid="team-toggle"
           aria-pressed={teamOpen}
+          title="Equipe"
           onClick={() => setPanel("team", !teamOpen)}
         >
           Equipe
@@ -495,6 +550,7 @@ export function Shell() {
           className={styles.statusButton}
           data-testid="baseline-toggle"
           aria-pressed={baselinesOpen}
+          title="Baseline"
           onClick={() => setPanel("baselines", !baselinesOpen)}
         >
           Baseline
@@ -504,6 +560,7 @@ export function Shell() {
           className={styles.statusButton}
           data-testid="statusdate-toggle"
           aria-pressed={statusdateOpen}
+          title="Data de status"
           onClick={() => setPanel("statusdate", !statusdateOpen)}
         >
           Data de status
@@ -514,6 +571,7 @@ export function Shell() {
           data-testid="alerts-toggle"
           data-count={alerts.length}
           aria-pressed={alertsOpen}
+          title={`Alertas${alerts.length > 0 ? ` (${alerts.length})` : ""}`}
           onClick={() => setPanel("alerts", !alertsOpen)}
         >
           Alertas{alerts.length > 0 ? ` (${alerts.length})` : ""}
@@ -525,7 +583,11 @@ export function Shell() {
           data-critical={schedule ? schedule.criticalPath.length : 0}
           data-incremental={schedule ? String(schedule.meta.incremental) : undefined}
           data-ms={computation ? Math.round(computation.ms) : undefined}
-          title="Cálculo do agendamento (Web Worker)"
+          title={
+            schedule
+              ? `Cálculo: ${Object.keys(schedule.tasks).length} tarefas · ${schedule.criticalPath.length} críticas`
+              : "Cálculo —"
+          }
         >
           {schedule
             ? `Cálculo: ${Object.keys(schedule.tasks).length} tarefas · ${schedule.criticalPath.length} críticas`
@@ -536,6 +598,15 @@ export function Shell() {
           data-testid="status-save"
           data-state={saveState}
           className={saveState === "error" ? styles.statusError : undefined}
+          title={
+            saveState === "saving"
+              ? "Salvando…"
+              : saveState === "saved"
+                ? "Salvo"
+                : saveState === "error"
+                  ? "Erro ao salvar"
+                  : "Sem alterações"
+          }
         >
           {saveState === "saving"
             ? "Salvando…"
@@ -558,6 +629,19 @@ export function Shell() {
       <FiltersPanel />
       <ViewsPanel />
       <ImportDialog open={importOpen} onClose={() => setImportOpen(false)} />
+      {shareOpen && projectMatch && (
+        <ShareDialog
+          projectId={projectMatch.params.projectId ?? ""}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
+      {integrationsOpen && projectMatch && (
+        <McpConnectDialog
+          projectId={projectMatch.params.projectId ?? ""}
+          projectName="projeto"
+          onClose={() => setIntegrationsOpen(false)}
+        />
+      )}
     </div>
   );
 }

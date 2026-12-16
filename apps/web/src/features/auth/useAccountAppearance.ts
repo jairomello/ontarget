@@ -5,7 +5,6 @@ import { useAuth } from "./AuthContext";
 
 export interface AppearancePatch {
   theme?: string;
-  density?: string;
   palette?: string;
 }
 
@@ -15,12 +14,12 @@ export interface AppearancePatch {
  * página de conta para os dois locais agirem igual.
  *
  * A verdade local é aplicada de imediato e a resposta do servidor não é
- * aplicada por cima: trocar tema e densidade em sequência gera dois PATCH,
+ * aplicada por cima: trocar tema e paleta em sequência gera dois PATCH,
  * e a resposta atrasada do primeiro revertia a segunda escolha.
  */
 export function useAccountAppearance() {
   const { user, applyUser } = useAuth();
-  const { appearance, setTheme, setDensity, setPalette } = useAppearance();
+  const { appearance, setTheme, setPalette } = useAppearance();
   /** Última preferência escolhida localmente, aplicada sobre qualquer resposta. */
   const localRef = useRef<AppearancePatch>({});
 
@@ -32,7 +31,6 @@ export function useAccountAppearance() {
       localRef.current = { ...localRef.current, ...patch };
 
       if (patch.theme !== undefined) setTheme(patch.theme as typeof appearance.theme);
-      if (patch.density !== undefined) setDensity(patch.density as typeof appearance.density);
       if (patch.palette !== undefined) setPalette(patch.palette as typeof appearance.palette);
       if (previousUser) {
         applyUser({ ...previousUser, ...patch } as AuthUser);
@@ -47,13 +45,12 @@ export function useAccountAppearance() {
           delete localRef.current[key];
         }
         setTheme(previousAppearance.theme);
-        setDensity(previousAppearance.density);
         setPalette(previousAppearance.palette);
         if (previousUser) applyUser(previousUser);
         return false;
       }
     },
-    [appearance, applyUser, setDensity, setPalette, setTheme, user],
+    [appearance, applyUser, setPalette, setTheme, user],
   );
 
   return { appearance, persist };

@@ -20,7 +20,7 @@
   top: 0;
   z-index: 5;
   background: var(--bg-surface-2);
-  border-bottom: 1px solid var(--border-default);
+  border-bottom: 2px solid var(--border-strong);
 }
 
 .band {
@@ -112,7 +112,7 @@
 .gridMinor {
   stroke: var(--border-default);
   stroke-width: 1;
-  opacity: 0.75;
+  opacity: 0.45;
 }
 
 .gridMajor {
@@ -152,9 +152,9 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 2px;
+  width: 3px;
   background: var(--accent);
-  opacity: 0.55;
+  opacity: 1;
   z-index: 3;
 }
 
@@ -162,16 +162,18 @@
 
 .bar {
   position: absolute;
-  border-radius: 6px;
+  border-radius: 2px;
   background: var(--bar-task);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: none;
   pointer-events: auto;
   cursor: default;
   transition: filter var(--duration-fast) var(--ease-out);
 }
 
 .bar:hover {
-  filter: brightness(1.08);
+  filter: brightness(1.12);
+  outline: 2px solid var(--fg-default);
+  outline-offset: 1px;
 }
 
 .progress {
@@ -191,10 +193,12 @@
 /* --- tipos --------------------------------------------------------------- */
 
 .task {
+  --bar: var(--bar-task);
   background: var(--bar-task);
 }
 
 .summary {
+  --bar: var(--bar-summary);
   background: var(--bar-summary);
   border-radius: 3px;
   box-shadow: none;
@@ -221,6 +225,7 @@
 }
 
 .milestone {
+  --bar: var(--bar-milestone);
   background: var(--bar-milestone);
   border-radius: 3px;
   transform: rotate(45deg);
@@ -243,10 +248,26 @@
   box-shadow: none;
 }
 
+/* --- tarefas manuais (não agendadas) ------------------------------------- */
+
+.manual {
+  --bar: var(--bar-manual);
+  background: color-mix(in srgb, var(--bar-manual) 65%, var(--bg-surface));
+  border: 2px dashed var(--bar-manual);
+  box-shadow: none;
+}
+
+.manual .progress {
+  background: var(--bar-manual);
+}
+
 /* --- críticas (specs/scheduling — "Cálculo do caminho crítico") ---------- */
+/* neo-flat: cor chapada e saturada */
 
 .critical {
+  --bar: var(--bar-critical);
   background: var(--bar-critical);
+  box-shadow: none;
 }
 
 .summary.critical::before,
@@ -466,4 +487,268 @@
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
   color: var(--fg-muted);
+}
+
+/* ==========================================================================
+   Estilo das barras (specs/gantt-view — "Estilo das barras")
+   Selecionado na aba Formatar; `data-gantt-style` fica no <html>.
+   ========================================================================== */
+
+/* --- Relevo: gradiente vertical, brilho superior e sombra ---------------- */
+
+[data-gantt-style="relief"] .bar:not(.inactive):not(.placeholder) {
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--fg-default) 35%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.22),
+    0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+[data-gantt-style="relief"] .task {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bar-task) 65%, #ffffff) 0%,
+    var(--bar-task) 55%,
+    color-mix(in srgb, var(--bar-task) 70%, #000000) 100%
+  );
+}
+
+[data-gantt-style="relief"] .critical {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bar-critical) 65%, #ffffff) 0%,
+    var(--bar-critical) 55%,
+    color-mix(in srgb, var(--bar-critical) 70%, #000000) 100%
+  );
+}
+
+[data-gantt-style="relief"] .summary {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bar-summary) 72%, #ffffff) 0%,
+    var(--bar-summary) 55%,
+    color-mix(in srgb, var(--bar-summary) 72%, #000000) 100%
+  );
+}
+
+[data-gantt-style="relief"] .summary::before,
+[data-gantt-style="relief"] .summary::after {
+  background: var(--bar-summary);
+}
+
+[data-gantt-style="relief"] .milestone {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bar-milestone) 65%, #ffffff) 0%,
+    color-mix(in srgb, var(--bar-milestone) 75%, #000000) 100%
+  );
+}
+
+[data-gantt-style="relief"] .manual {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bar-manual) 55%, #ffffff) 0%,
+    color-mix(in srgb, var(--bar-manual) 60%, var(--bg-surface)) 60%,
+    color-mix(in srgb, var(--bar-manual) 75%, #000000) 100%
+  );
+  border-color: color-mix(in srgb, var(--bar-manual) 65%, #000000);
+}
+
+[data-gantt-style="relief"] .progress {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bar-task-progress) 70%, #ffffff) 0%,
+    var(--bar-task-progress) 55%,
+    color-mix(in srgb, var(--bar-task-progress) 72%, #000000) 100%
+  );
+}
+
+/* --- Camadas: textura pontilhada, divisão diagonal e sombra deslocada ---- */
+
+[data-gantt-style="layers"] .bar:not(.inactive):not(.placeholder) {
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--fg-default) 25%, transparent);
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.22) 0.5px, transparent 0.6px),
+    linear-gradient(115deg, transparent 0 55%, rgba(0, 0, 0, 0.16) 55% 100%);
+  background-size:
+    4px 4px,
+    100% 100%;
+}
+
+[data-gantt-style="layers"] .task {
+  background-color: var(--bar-task);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--bar-task) 45%, #000000);
+}
+
+[data-gantt-style="layers"] .critical {
+  background-color: var(--bar-critical);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--bar-critical) 45%, #000000);
+}
+
+[data-gantt-style="layers"] .summary {
+  background-color: var(--bar-summary);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--bar-summary) 45%, #000000);
+}
+
+[data-gantt-style="layers"] .summary::before,
+[data-gantt-style="layers"] .summary::after {
+  background: var(--bar-summary);
+}
+
+[data-gantt-style="layers"] .milestone {
+  background-color: var(--bar-milestone);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--bar-milestone) 45%, #000000);
+}
+
+[data-gantt-style="layers"] .manual {
+  background-color: color-mix(in srgb, var(--bar-manual) 70%, var(--bg-surface));
+  border: 2px dashed color-mix(in srgb, var(--bar-manual) 75%, #000000);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--bar-manual) 45%, #000000);
+}
+
+[data-gantt-style="layers"] .progress {
+  background-color: var(--bar-task-progress);
+}
+
+/* --- Cartoon: contorno grosso, cor chapada e sombra deslocada ------------ */
+
+[data-gantt-style="comic"] .bar:not(.inactive):not(.placeholder) {
+  border-radius: 5px;
+  border: 2px solid var(--fg-default);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--fg-default) 70%, transparent);
+}
+
+[data-gantt-style="comic"] .summary {
+  border-radius: 3px;
+}
+
+[data-gantt-style="comic"] .summary::before,
+[data-gantt-style="comic"] .summary::after {
+  background: var(--bar-summary);
+}
+
+[data-gantt-style="comic"] .milestone {
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--fg-default) 70%, transparent);
+}
+
+[data-gantt-style="comic"] .manual {
+  background: color-mix(in srgb, var(--bar-manual) 55%, var(--bg-surface));
+  border: 2px dashed var(--fg-default);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--fg-default) 70%, transparent);
+}
+
+/* --- rótulos de identificação do processo (todos os estilos) ------------- */
+
+.barLabel {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.barLabelInside {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+.barLabelOutside {
+  color: var(--fg-default);
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  border: 1px solid var(--border-default);
+  border-radius: 3px;
+}
+
+/* ==========================================================================
+   Modo escuro: definição e profundidade das barras
+   Rims luminosos na cor de cada semântica, sombras internas e externas.
+   ========================================================================== */
+
+/* base comum a todos os estilos */
+[data-theme="dark"] .bar:not(.manual):not(.inactive):not(.placeholder) {
+  border: 1px solid color-mix(in srgb, var(--bar) 55%, #ffffff);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="dark"] .manual {
+  border: 2px dashed color-mix(in srgb, var(--bar-manual) 55%, #ffffff);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="dark"] .progress {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* Relevo: profundidade extra no escuro */
+[data-theme="dark"][data-gantt-style="relief"] .bar:not(.manual):not(.inactive):not(.placeholder) {
+  border-color: color-mix(in srgb, var(--bar) 50%, #ffffff);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.42),
+    0 3px 10px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="dark"][data-gantt-style="relief"] .manual {
+  border-color: color-mix(in srgb, var(--bar-manual) 50%, #ffffff);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 3px 10px rgba(0, 0, 0, 0.55);
+}
+
+/* Camadas: textura mais clara e sombra deslocada bem visível */
+[data-theme="dark"][data-gantt-style="layers"] .bar:not(.manual):not(.inactive):not(.placeholder) {
+  border-color: color-mix(in srgb, var(--bar) 55%, #ffffff);
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.32) 0.5px, transparent 0.6px),
+    linear-gradient(115deg, transparent 0 55%, rgba(0, 0, 0, 0.28) 55% 100%);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--bar) 40%, #000000);
+}
+
+[data-theme="dark"][data-gantt-style="layers"] .manual {
+  border-color: color-mix(in srgb, var(--bar-manual) 55%, #ffffff);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--bar-manual) 40%, #000000);
+}
+
+/* Cartoon: contorno claro e sombra sólida densa */
+[data-theme="dark"][data-gantt-style="comic"] .bar:not(.manual):not(.inactive):not(.placeholder) {
+  border: 2px solid var(--fg-default);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.6);
+}
+
+[data-theme="dark"][data-gantt-style="comic"] .manual {
+  border: 2px dashed var(--fg-default);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.6);
+}
+
+/* --- progresso em tom de verde (todos os estilos e temas) ---------------- */
+/* o filete de limite marca exatamente onde o progresso termina */
+
+.progress {
+  background-image: none;
+  border-right: 2px solid color-mix(in srgb, var(--bar-progress) 45%, #000000);
+}
+
+.task .progress,
+.critical .progress,
+.summary .progress,
+.manual .progress {
+  background: var(--bar-progress);
+}
+
+/* marco: o losango já é a própria barra */
+.milestone .progress {
+  background: var(--bar-milestone);
 }

@@ -43,6 +43,27 @@
       "when": 1795011888073,
       "tag": "0005_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797419184875,
+      "tag": "0006_ancient_marvel_zombies",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797426070904,
+      "tag": "0007_fluffy_master_mold",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797430853804,
+      "tag": "0008_glorious_deadpool",
+      "breakpoints": true
     }
   ]
 }

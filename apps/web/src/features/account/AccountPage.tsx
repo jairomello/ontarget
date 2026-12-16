@@ -1,5 +1,5 @@
-import { ApiKeysSection } from "./ApiKeysSection";
 import { AppearanceSection } from "./AppearanceSection";
+import { McpConnectionsSection } from "./McpConnectionsSection";
 import { PasswordSection } from "./PasswordSection";
 import { ProfileSection } from "./ProfileSection";
 import styles from "./account.module.css";
@@ -19,7 +19,7 @@ export function AccountPage() {
       <ProfileSection />
       <PasswordSection />
       <AppearanceSection />
-      <ApiKeysSection />
+      <McpConnectionsSection />
     </div>
   );
 }
