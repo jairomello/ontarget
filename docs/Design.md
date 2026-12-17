@@ -26,47 +26,58 @@ Estudo de caso: MS Project 2010 (densidade e hierarquia) + painéis modernos de 
 
 ## 2. Design tokens
 
-### 2.1 Cor — modo claro
+### 2.1 Cor — modo claro (modelo Precisão)
 
 ```
---bg-canvas:        #f7f8fa   /* fundo da aplicação */
+--bg-canvas:        #f3f4fb   /* fundo da aplicação */
 --bg-surface:       #ffffff   /* painéis, grade */
---bg-surface-2:     #f1f3f6   /* cabeçalhos, zebra */
+--bg-surface-2:     #f7f8fc   /* cabeçalhos, zebra */
 --bg-hover:         rgba(15,23,42,.05)
 --bg-active:        rgba(15,23,42,.09)
 
---fg-default:       #0f172a
---fg-muted:         #5b6577
---fg-subtle:        #94a0b4
+--fg-default:       #1b2039
+--fg-muted:         #5e6681
+--fg-subtle:        #64708f
 
---border-default:   #e3e7ee
---border-strong:    #cdd4e0
+--border-default:   #e6e8f1
+--border-strong:    #c8cdde   /* separador entre áreas */
 
---accent:           #4f46e5   /* indigo — foco, seleção primária */
---accent-soft:      rgba(79,70,229,.12)
+--accent:           #5a45e6   /* indigo — foco, seleção primária */
+--accent-soft:      rgba(90,69,230,.12)
 --accent-fg:        #ffffff
 
 --success:          #16a34a
 --warning:          #d97706
 --danger:           #dc2626
 --info:             #0284c7
+
+/* cores semânticas do cronograma (Precisão) */
+--bar-progress:     #0c937c
+--bar-critical:     #da405b
+--bar-milestone:     #c67903
 ```
 
-### 2.2 Cor — modo escuro
+### 2.2 Cor — modo escuro (modelo Precisão)
 
 ```
---bg-canvas:        #0b0e14
---bg-surface:       #12161f
---bg-surface-2:     #171c27
+--bg-canvas:        #0d0f1a
+--bg-surface:       #151725
+--bg-surface-2:     #1b1e30
 --bg-hover:         rgba(255,255,255,.05)
 --bg-active:        rgba(255,255,255,.09)
---fg-default:       #e6e9ef
---fg-muted:         #98a2b4
---fg-subtle:        #667085
---border-default:   #232936
---border-strong:    #333b4d
---accent:           #6366f1
---accent-soft:      rgba(99,102,241,.18)
+--fg-default:       #f2f2ff
+--fg-muted:         #a6abc4
+--fg-subtle:        #868aa1
+--border-default:   #2c3044
+--border-strong:    #464d68   /* separador entre áreas */
+--accent:           #aca2ff
+--accent-soft:      rgba(172,162,255,.18)
+--accent-fg:        #0d0f1a
+
+/* cores semânticas do cronograma (Precisão) */
+--bar-progress:     #49d7b1
+--bar-critical:     #ff8899
+--bar-milestone:     #ffc567
 ```
 
 ### 2.3 Escala tipográfica

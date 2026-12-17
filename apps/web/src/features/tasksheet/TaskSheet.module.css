@@ -8,19 +8,22 @@
 
 .toolbar {
   position: relative;
+  box-sizing: border-box;
   display: flex;
+  flex: 0 0 var(--toolbar-height);
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-3);
-  padding: var(--sp-2) var(--sp-3);
-  border-bottom: 2px solid var(--border-strong);
+  gap: var(--sp-1);
+  height: var(--toolbar-height);
+  padding: 0 var(--sp-2);
+  border-bottom: 1px solid var(--border-default);
 }
 
 .addButton {
   height: 26px;
   padding: 0 var(--sp-3);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
+  border-radius: 7px;
   background: var(--bg-surface);
   font-size: var(--text-xs);
   color: var(--fg-muted);
@@ -29,6 +32,15 @@
 .addButton:hover {
   background: var(--bg-hover);
   color: var(--fg-default);
+}
+
+/* ação primária da grade: só o add-task (não o ribbon-insert) */
+.addButton.primary,
+.addButton.primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
 }
 
 .count {
@@ -54,7 +66,7 @@
   display: grid;
   height: 28px;
   background: var(--bg-surface-2);
-  border-bottom: 2px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-default);
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--fg-muted);
@@ -161,12 +173,13 @@
   z-index: 1;
 }
 
+/* colunas fixas sempre opacas: o conteúdo rolado não pode transparecer */
 .row:hover .sticky {
-  background: var(--bg-hover);
+  background: color-mix(in srgb, var(--fg-default) 5%, var(--bg-surface));
 }
 
 .row.selected .sticky {
-  background: transparent;
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface));
 }
 
 .header .sticky,
@@ -342,7 +355,7 @@
 /* seleção vence o destaque de grupo */
 .row.summary.selected .sticky,
 .row.groupRow.selected .sticky {
-  background: transparent;
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface));
 }
 
 .groupHeader {
@@ -363,4 +376,71 @@
 .groupStat {
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------- adornos de leitura (Precisão) */
+/* só no ramo de leitura; o texto canônico da célula permanece o mesmo */
+
+.readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  container-type: inline-size;
+  width: 100%;
+}
+
+.readoutText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  flex: 0 0 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--bg-surface-2);
+  color: var(--fg-default);
+  font: 700 10px/1 var(--font-sans);
+  pointer-events: none;
+}
+
+.badge::before {
+  content: attr(data-initials);
+}
+
+@container (max-width: 74px) {
+  .badge {
+    display: none;
+  }
+}
+
+.percentReadout {
+  container-type: inline-size;
+  width: 100%;
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ring {
+  flex: 0 0 12px;
+  height: 12px;
+  border-radius: 50%;
+  mask: radial-gradient(circle, transparent 4px, black 4.5px);
+  pointer-events: none;
+}
+
+@container (max-width: 57px) {
+  .ring {
+    display: none;
+  }
 }

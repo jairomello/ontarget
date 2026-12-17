@@ -27,7 +27,7 @@ export const GANTT_STYLE_LABELS: Record<GanttStyle, string> = {
 
 /** Cor de amostragem de cada paleta (espelha o `--accent` do tokens.css). */
 export const PALETTE_SWATCH: Record<PaletteName, string> = {
-  indigo: "#4f46e5",
+  indigo: "#5a45e6",
   emerald: "#047857",
   amber: "#b45309",
   slate: "#475569",

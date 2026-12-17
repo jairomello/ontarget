@@ -113,6 +113,52 @@ export function cellText(column: ColumnDef, task: Record<string, unknown>): stri
   }
 }
 
+/* ------------------------------------------------- adornos de leitura (Precisão) */
+
+type BadgePerson = { name: string; initials: string | null; color: string };
+
+/**
+ * Bolinha de iniciais ao lado do nome na coluna de recursos (só leitura).
+ * As iniciais entram por pseudo-elemento (`data-initials`) para não alterar
+ * o `textContent` canônico da célula.
+ */
+function ResourceReadout({ text, person }: { text: string; person?: BadgePerson }) {
+  if (!text) return null;
+  const initials = person?.initials?.trim() || person?.name.slice(0, 2).toUpperCase();
+
+  return (
+    <span className={styles.readout} title={text}>
+      {person && initials && (
+        <span
+          aria-hidden="true"
+          className={styles.badge}
+          data-initials={initials.slice(0, 2)}
+          style={{ borderColor: person.color }}
+        />
+      )}
+      <span className={styles.readoutText}>{text}</span>
+    </span>
+  );
+}
+
+/** Anel de progresso decorativo na coluna de percentual (só leitura). */
+function PercentReadout({ text, value }: { text: string; value: number | null }) {
+  return (
+    <span className={styles.percentReadout}>
+      {value != null && Number.isFinite(value) && (
+        <span
+          className={styles.ring}
+          aria-hidden="true"
+          style={{
+            backgroundImage: `conic-gradient(var(--accent) ${value}%, var(--border-default) 0)`,
+          }}
+        />
+      )}
+      {text}
+    </span>
+  );
+}
+
 /**
  * Task Sheet: a grade de tarefas como superfície primária de edição
  * (specs/task-sheet). As linhas vêm de `visibleRows` — a mesma função que
@@ -135,6 +181,32 @@ export function TaskSheet() {
         .sort((a, b) => a.localeCompare(b)),
     [resources],
   );
+
+  // projeção somente-leitura: pessoa por taskId quando a associação é
+  // inequívoca (exatamente uma atribuição) — recalculada só quando as
+  // atribuições ou os recursos mudam
+  const assignments = useDomainStore((state) => state.assignments);
+  const personByTask = useMemo(() => {
+    const byTask = new Map<string, string[]>();
+    for (const assignment of Object.values(assignments)) {
+      const list = byTask.get(assignment.taskId) ?? [];
+      list.push(assignment.resourceId);
+      byTask.set(assignment.taskId, list);
+    }
+    const map = new Map<string, BadgePerson>();
+    for (const [taskId, resourceIds] of byTask) {
+      if (resourceIds.length !== 1) continue;
+      const resource = resources[resourceIds[0]!];
+      if (resource) {
+        map.set(taskId, {
+          name: resource.name,
+          initials: resource.initials,
+          color: resource.color,
+        });
+      }
+    }
+    return map;
+  }, [assignments, resources]);
 
   const query = useUiStore((state) => state.query);
   const selection = useUiStore((state) => state.selection);
@@ -546,7 +618,7 @@ export function TaskSheet() {
         </button>
         <button
           type="button"
-          className={styles.addButton}
+          className={`${styles.addButton} ${styles.primary}`}
           data-testid="add-task"
           onClick={() => {
             const state = useDomainStore.getState();
@@ -876,6 +948,16 @@ export function TaskSheet() {
                           )}
                           {task.isMilestone && <span className={styles.marker}>◆</span>}
                         </>
+                      ) : column.key === "res" ? (
+                        <ResourceReadout
+                          text={cellText(column, task as unknown as Record<string, unknown>)}
+                          person={personByTask.get(row.id)}
+                        />
+                      ) : column.key === "percent" ? (
+                        <PercentReadout
+                          text={cellText(column, task as unknown as Record<string, unknown>)}
+                          value={task.percentComplete as number | null}
+                        />
                       ) : (
                         cellText(column, task as unknown as Record<string, unknown>)
                       )}
