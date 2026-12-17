@@ -45,7 +45,6 @@ function renderAccount(): { result: RenderResult; captured: Captured } {
   restore = stubFetch((url, init) => {
     captured.calls.push({ url, init });
 
-    if (url.includes("/api/auth/state")) return json({ needsSetup: false });
     if (url.includes("/api/auth/me")) return json({ user: captured.user });
 
     if (url.includes("/api/users/me/password")) return json({ ok: true });
@@ -236,7 +235,6 @@ describe("AccountPage", () => {
 
   it("sem sessão não chega na conta", async () => {
     restore = stubFetch((url) => {
-      if (url.includes("/api/auth/state")) return json({ needsSetup: false });
       if (url.includes("/api/auth/me")) return unauthorized();
       return undefined;
     });

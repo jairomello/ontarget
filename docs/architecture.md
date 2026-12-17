@@ -38,9 +38,10 @@ Complementa `docs/PRD.md` e `docs/Design.md`.
 
 **Autenticação:** toda rota `/api/*` exceto `/api/health` e `/api/auth/*` passa por
 um middleware de sessão (cookie `ontarget_session`, `httpOnly`, `SameSite=Lax`);
-sem sessão válida a resposta é `401 { error: { code: "unauthorized" } }`. O
-primeiro acesso (`POST /api/auth/setup`) só existe enquanto não há nenhuma
-conta. Preferências de aparência e a foto vivem na conta; os projetos seguem
+sem sessão válida a resposta é `401 { error: { code: "unauthorized" } }`. Não há
+autocadastro: contas só são criadas por convite do administrador
+(`POST /api/admin/users`) ou pela ferramenta local `bun run auth:create`.
+Preferências de aparência e a foto vivem na conta; os projetos seguem
 globais à instalação.
 
 ---
@@ -319,8 +320,7 @@ CREATE INDEX ix_log_project_time    ON change_log(project_id, changed_at);
 | POST | `/api/import/commit` | aplica o lote validado (transação) |
 | GET | `/api/library?kind=…` · POST/PATCH/DELETE `/api/library/:id` | biblioteca global |
 | GET | `/api/templates` · `/api/templates/import` | templates de projeto/importação |
-| GET | `/api/auth/state` · POST `/api/auth/setup` | primeiro acesso (público; `409` depois da primeira conta) |
-| POST | `/api/auth/login` · `/api/auth/logout` · GET `/api/auth/me` | entrada, saída e consulta da sessão |
+| POST | `/api/auth/login` · `/api/auth/logout` · GET `/api/auth/me` | entrada, saída e consulta da sessão (sem rota de autocadastro) |
 | PATCH | `/api/users/me` · `/api/users/me/password` | nome, preferências de aparência e troca de senha |
 | PUT/GET/DELETE | `/api/users/me/avatar` | foto de perfil (multipart no upload) |
 | GET/POST | `/api/api-keys` · DELETE `/api/api-keys/:id` | chaves de agente (MCP): listar, gerar, revogar |

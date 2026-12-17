@@ -52,7 +52,6 @@ describe("aparência sincronizada com a conta", () => {
   it("aplica tema e paleta da conta no carregamento", async () => {
     const account: AuthUser = { ...USER, theme: "dark", density: "wide", palette: "violet" };
     restore = stubFetch((url) => {
-      if (url.includes("/api/auth/state")) return json({ needsSetup: false });
       if (url.includes("/api/auth/me")) return json({ user: account });
       return undefined;
     });
@@ -81,7 +80,6 @@ describe("aparência sincronizada com a conta", () => {
   it("guarda a preferência escolhida na conta", async () => {
     let patched: Record<string, unknown> = {};
     restore = stubFetch((url, init) => {
-      if (url.includes("/api/auth/state")) return json({ needsSetup: false });
       if (url.includes("/api/auth/me")) return json({ user: USER });
       if (url.includes("/api/api-keys")) return json({ keys: [] });
       if (url.includes("/api/users/me") && init?.method === "PATCH") {
@@ -117,7 +115,6 @@ describe("aparência sincronizada com a conta", () => {
 
   it("restaura a aparência anterior quando o servidor recusa", async () => {
     restore = stubFetch((url, init) => {
-      if (url.includes("/api/auth/state")) return json({ needsSetup: false });
       if (url.includes("/api/auth/me")) return json({ user: USER });
       if (url.includes("/api/api-keys")) return json({ keys: [] });
       if (url.includes("/api/users/me") && init?.method === "PATCH") {
@@ -151,7 +148,6 @@ describe("aparência sincronizada com a conta", () => {
 
   it("sem sessão não há preferência para aplicar", async () => {
     restore = stubFetch((url) => {
-      if (url.includes("/api/auth/state")) return json({ needsSetup: false });
       if (url.includes("/api/auth/me")) return unauthorized();
       return undefined;
     });

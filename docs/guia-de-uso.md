@@ -9,9 +9,10 @@ MS Project 2010 (Bun + SQLite + React). Documentos de referência:
 
 ## Acesso e conta
 
-- **Primeiro acesso**: com o banco sem nenhuma conta, o app abre a tela
-  **Criar a primeira conta** (e-mail, nome e senha — mínimo de 10 caracteres).
-  Depois disso a tela é de **Entrar**.
+- **Entrar**: a tela de login não cria conta — **acesso somente por convite**.
+  Um administrador convida em **Administração → usuários** (a senha temporária
+  aparece uma única vez); para provisionar a primeira conta de uma instalação
+  nova, pare o app e rode `bun run auth:create <e-mail> <nome> [--member]`.
 - **Menu de perfil** (canto direito da barra): mostra foto (ou iniciais),
   nome e e-mail, e leva a **Conta e preferências** e **Chaves de API (MCP)**;
   `Esc` fecha e as setas percorrem as ações. O mesmo menu tem troca rápida de

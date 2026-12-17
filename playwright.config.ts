@@ -12,7 +12,7 @@ export default defineConfig({
   testDir: "./e2e",
   // Apenas `*.e2e.ts`: arquivos `*.spec.ts` seriam capturados pelo `bun test`.
   testMatch: "**/*.e2e.ts",
-  // Cria a conta inicial e grava a sessão em `e2e/.auth/user.json`.
+  // Prepara a conta do E2E (CLI local) e grava a sessão em `e2e/.auth/user.json`.
   globalSetup: "./e2e/global-setup.ts",
   fullyParallel: false,
   workers: 1,

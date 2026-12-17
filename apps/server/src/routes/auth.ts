@@ -3,9 +3,6 @@ import { getCookie, setCookie } from "hono/cookie";
 import type { Db } from "../db/index";
 import type { AuthEnv } from "../middleware/auth";
 import {
-  AccountsError,
-  countUsers,
-  createUser,
   getUserByEmail,
   normalizeEmail,
   touchLastLogin,
@@ -18,10 +15,12 @@ import {
   resolveSession,
   revokeSessionByToken,
 } from "../services/sessions";
+import { publicOrigin } from "../publicOrigin";
 
 /**
- * Autenticação local (specs/user-auth): primeiro acesso, entrada, saída e
- * consulta de sessão.
+ * Autenticação local (specs/user-auth): entrada, saída e consulta de sessão.
+ * Não há autocadastro: contas só nascem por convite do administrador
+ * (specs/admin) ou pela ferramenta local `bun run auth:create`.
  */
 
 /** Falhas antes do bloqueio e janela de recuperação (specs/user-auth). */
@@ -94,10 +93,6 @@ interface LoginBody {
   password?: unknown;
 }
 
-function badRequest(message: string) {
-  return { error: { code: "invalid_body", message } } as const;
-}
-
 function unauthorized(message = "E-mail ou senha incorretos") {
   return { error: { code: "unauthorized", message } } as const;
 }
@@ -118,55 +113,9 @@ export function authRoutes(getDb: () => Db) {
       sameSite: "lax",
       path: "/",
       maxAge: Math.floor(SESSION_TTL_MS / 1000),
-      secure: c.req.url.startsWith("https://"),
+      secure: new URL(publicOrigin(c)).protocol === "https:",
     });
   };
-
-  /** Estado público usado pelo cliente para escolher login ou primeiro acesso. */
-  app.get("/state", (c) => c.json({ needsSetup: countUsers(getDb()) === 0 }));
-
-  /**
-   * Primeiro acesso: cria a conta inicial e já abre sessão. Depois do
-   * primeiro usuário o cadastro público fecha (409).
-   */
-  app.post("/setup", async (c) => {
-    if (countUsers(getDb()) > 0) {
-      return c.json(
-        { error: { code: "setup_completed", message: "Conta inicial já criada" } },
-        409,
-      );
-    }
-
-    const body = (await c.req.json().catch(() => null)) as {
-      email?: unknown;
-      name?: unknown;
-      password?: unknown;
-      confirmPassword?: unknown;
-    } | null;
-    if (!body) return c.json(badRequest("Informe os dados da conta"), 400);
-
-    const email = typeof body.email === "string" ? normalizeEmail(body.email) : "";
-    const name = typeof body.name === "string" ? body.name : "";
-    const password = typeof body.password === "string" ? body.password : "";
-    const confirm = typeof body.confirmPassword === "string" ? body.confirmPassword : "";
-
-    if (email === "" || !email.includes("@")) return c.json(badRequest("E-mail inválido"), 400);
-    if (password !== confirm) {
-      return c.json(badRequest("A confirmação não confere com a senha"), 400);
-    }
-
-    try {
-      const user = await createUser(getDb(), { email, name, password });
-      startSession(c, user.id);
-      return c.json({ user: publicUser(user) }, 201);
-    } catch (error) {
-      if (error instanceof AccountsError) {
-        const code = error.code === "password_too_short" ? "password_too_short" : "invalid_body";
-        return c.json({ error: { code, message: error.message } }, 400);
-      }
-      throw error;
-    }
-  });
 
   /** Entrada com e-mail e senha; mensagem genérica para qualquer falha. */
   app.post("/login", async (c) => {
@@ -216,15 +165,15 @@ export function authRoutes(getDb: () => Db) {
       sameSite: "lax",
       path: "/",
       maxAge: 0,
-      secure: c.req.url.startsWith("https://"),
+      secure: new URL(publicOrigin(c)).protocol === "https:",
     });
     return c.json({ ok: true });
   });
 
   /**
    * Consulta a sessão corrente. Mantida fora do middleware: sem sessão válida
-   * ela devolve 401, que é exatamente o que o cliente usa para decidir entre
-   * `/login` e `/primeiro-acesso`.
+   * ela devolve 401, que é exatamente o que o cliente usa para decidir o
+   * redirecionamento para `/login`.
    */
   app.get("/me", (c) => {
     const token = getCookie(c, SESSION_COOKIE) ?? "";

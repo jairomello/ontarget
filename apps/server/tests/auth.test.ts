@@ -4,6 +4,7 @@ import path from "node:path";
 import { createApp } from "../src/app";
 import { createDb, type Db } from "../src/db/index";
 import { LOGIN_MAX_ATTEMPTS, resetLoginLimiter } from "../src/routes/auth";
+import { createUser } from "../src/services/accounts";
 import { SESSION_COOKIE } from "../src/services/sessions";
 import { createAuthedApp } from "./helpers/auth";
 
@@ -45,65 +46,16 @@ function setCookieOf(res: Response): string {
   return Array.isArray(list) ? list.join("; ") : "";
 }
 
-beforeAll(() => {
+beforeAll(async () => {
   resetLoginLimiter();
+  // Sem autocadastro (specs/user-auth): a conta nasce pelo serviço de contas,
+  // como faz o convite do admin ou o `bun run auth:create`.
+  await createUser(db, SETUP);
 });
 
 afterAll(() => {
   resetLoginLimiter();
   rmSync(dir, { recursive: true, force: true });
-});
-
-describe("GET /api/auth/state", () => {
-  it("informa que falta a conta inicial", async () => {
-    const res = await app.fetch(request("/api/auth/state"));
-    expect(res.status).toBe(200);
-    expect(await readBody(res)).toEqual({ needsSetup: true });
-  });
-});
-
-describe("POST /api/auth/setup", () => {
-  it("recusa senha com confirmação divergente", async () => {
-    const res = await app.fetch(request("/api/auth/setup", json("POST", {
-      email: "outra@exemplo.org",
-      name: "Outra",
-      password: "senha-bem-longa",
-      confirmPassword: "senha-diferente",
-    })));
-    expect(res.status).toBe(400);
-    expect((await readBody(res)).error.message).toMatch(/confirmação/);
-  });
-
-  it("cria a conta inicial e devolve sessão", async () => {
-    const res = await app.fetch(request("/api/auth/setup", json("POST", {
-      ...SETUP,
-      confirmPassword: SETUP.password,
-    })));
-
-    expect(res.status).toBe(201);
-    const body = await readBody(res);
-    expect(body.user.email).toBe(SETUP.email);
-    expect(body.user.name).toBe("Dono");
-    expect(body.user.passwordHash).toBeUndefined();
-    expect(setCookieOf(res)).toContain(`${SESSION_COOKIE}=`);
-    expect(setCookieOf(res)).toContain("HttpOnly");
-  });
-
-  it("fecha o cadastro depois do primeiro usuário (409)", async () => {
-    const res = await app.fetch(request("/api/auth/setup", json("POST", {
-      email: "segunda@exemplo.org",
-      name: "Segunda",
-      password: "senha-bem-longa",
-      confirmPassword: "senha-bem-longa",
-    })));
-    expect(res.status).toBe(409);
-    expect((await readBody(res)).error.code).toBe("setup_completed");
-  });
-
-  it("o estado passa a indicar conta criada", async () => {
-    const res = await app.fetch(request("/api/auth/state"));
-    expect(await readBody(res)).toEqual({ needsSetup: false });
-  });
 });
 
 describe("POST /api/auth/login", () => {
@@ -115,6 +67,22 @@ describe("POST /api/auth/login", () => {
     expect(res.status).toBe(200);
     expect((await readBody(res)).user.email).toBe(SETUP.email);
     expect(setCookieOf(res)).toContain(`${SESSION_COOKIE}=`);
+  });
+
+  it("marca o cookie como Secure quando PUBLIC_URL usa HTTPS atrás de proxy", async () => {
+    const previous = process.env.PUBLIC_URL;
+    process.env.PUBLIC_URL = "https://app.example.org";
+    try {
+      const res = await app.fetch(request("/api/auth/login", json("POST", {
+        email: SETUP.email,
+        password: SETUP.password,
+      })));
+      expect(res.status).toBe(200);
+      expect(setCookieOf(res)).toContain("Secure");
+    } finally {
+      if (previous === undefined) delete process.env.PUBLIC_URL;
+      else process.env.PUBLIC_URL = previous;
+    }
   });
 
   it("responde 401 com a mesma mensagem para senha errada e e-mail inexistente", async () => {
@@ -246,5 +214,19 @@ describe("Content-Type nas rotas de escrita", () => {
       request("/api/projects", json("POST", { name: "Com JSON" })),
     );
     expect(res.status).toBe(201);
+  });
+});
+
+describe("sem autocadastro", () => {
+  it("não existe rota pública de criação de conta", async () => {
+    for (const route of ["/api/auth/setup", "/api/auth/register", "/api/auth/signup"]) {
+      const res = await app.fetch(request(route, json("POST", {
+        email: "nova@exemplo.org",
+        name: "Nova",
+        password: "senha-bem-longa",
+      })));
+      expect(res.status).toBe(404);
+    }
+    expect((await app.fetch(request("/api/auth/state"))).status).toBe(404);
   });
 });

@@ -2,8 +2,9 @@ import { rmSync } from "node:fs";
 import path from "node:path";
 
 /**
- * Apaga o banco do E2E antes de subir o servidor (specs/user-auth — o
- * primeiro acesso precisa começar de um banco vazio).
+ * Apaga o banco do E2E antes de subir o servidor (specs/user-auth — cada
+ * execução parte de um banco vazio e a conta do E2E é recriada pelo
+ * `globalSetup`).
  *
  * Caminho cruzado por plataforma: nada de `rm -f` no script npm.
  */

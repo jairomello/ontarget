@@ -16,9 +16,9 @@ import styles from "./auth.module.css";
 /**
  * Sessão no cliente (specs/user-auth e user-profile).
  *
- * O boot pergunta primeiro se falta a conta inicial (`/api/auth/state`) e
- * depois quem é o usuário (`/api/auth/me`); qualquer 401 em chamada de dados
- * limpa a sessão e volta ao login preservando a rota pretendida.
+ * O boot pergunta quem é o usuário (`/api/auth/me`); qualquer 401 em chamada
+ * de dados limpa a sessão e volta ao login preservando a rota pretendida.
+ * Não há autocadastro: contas só chegam por convite do administrador.
  */
 
 export type AuthStatus = "loading" | "authenticated" | "anonymous";
@@ -26,15 +26,7 @@ export type AuthStatus = "loading" | "authenticated" | "anonymous";
 export interface AuthContextValue {
   status: AuthStatus;
   user: AuthUser | null;
-  /** `true` quando a instalação ainda não tem nenhuma conta. */
-  needsSetup: boolean;
   login: (email: string, password: string) => Promise<void>;
-  setup: (input: {
-    email: string;
-    name: string;
-    password: string;
-    confirmPassword: string;
-  }) => Promise<void>;
   logout: () => Promise<void>;
   /** Troca otimista do usuário (nome, aparência, foto). */
   applyUser: (user: AuthUser) => void;
@@ -45,7 +37,6 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [needsSetup, setNeedsSetup] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -65,17 +56,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     void (async () => {
       try {
-        const state = await api.authState();
-        if (!cancelled && epoch === sessionEpoch.current) setNeedsSetup(state.needsSetup);
-      } catch {
-        // Sem estado confiável, deixa `/api/auth/me` decidir.
-      }
-
-      try {
         const { user: me } = await api.me();
         if (cancelled || epoch !== sessionEpoch.current) return;
         setUser(me);
-        setNeedsSetup(false);
         setStatus("authenticated");
       } catch (error) {
         if (cancelled || epoch !== sessionEpoch.current) return;
@@ -103,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const current = locationRef.current;
       const path = `${current.pathname}${current.search}`;
-      const isAuthRoute = path.startsWith("/login") || path.startsWith("/primeiro-acesso");
+      const isAuthRoute = path.startsWith("/login");
       if (!isAuthRoute) {
         navigate(`/login?next=${encodeURIComponent(path)}`, { replace: true });
       }
@@ -115,20 +98,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionEpoch.current += 1;
     const { user: logged } = await api.login({ email, password });
     setUser(logged);
-    setNeedsSetup(false);
     setStatus("authenticated");
   }, []);
-
-  const setup = useCallback(
-    async (input: { email: string; name: string; password: string; confirmPassword: string }) => {
-      sessionEpoch.current += 1;
-      const { user: created } = await api.setup(input);
-      setUser(created);
-      setNeedsSetup(false);
-      setStatus("authenticated");
-    },
-    [],
-  );
 
   const logout = useCallback(async () => {
     sessionEpoch.current += 1;
@@ -156,9 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthContextValue = {
     status,
     user,
-    needsSetup,
     login,
-    setup,
     logout,
     applyUser,
   };
@@ -174,11 +143,10 @@ export function useAuth(): AuthContextValue {
 
 /**
  * Guarda as rotas autenticadas (specs/user-auth — "Sessão expirada").
- * Sem sessão, manda para o primeiro acesso quando a instalação ainda não tem
- * conta, ou para o login com a rota pretendida em `next`.
+ * Sem sessão, manda para o login com a rota pretendida em `next`.
  */
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { status, needsSetup } = useAuth();
+  const { status } = useAuth();
   const location = useLocation();
 
   if (status === "loading") {
@@ -191,8 +159,5 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
   if (status === "authenticated") return <>{children}</>;
 
-  const target = needsSetup
-    ? "/primeiro-acesso"
-    : `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
-  return <Navigate to={target} replace />;
+  return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
 }

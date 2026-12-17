@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { ApiError } from "../../lib/api";
 import { useAuth } from "./AuthContext";
 import styles from "./auth.module.css";
@@ -7,9 +7,10 @@ import styles from "./auth.module.css";
 /**
  * Entrada (specs/user-auth — "Entrada com e-mail e senha").
  * A mensagem de falha vem do servidor e é genérica para qualquer credencial.
+ * Não há autocadastro: contas só chegam por convite do administrador.
  */
 export function LoginPage() {
-  const { login, status, needsSetup } = useAuth();
+  const { login, status } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -22,8 +23,7 @@ export function LoginPage() {
 
   useEffect(() => {
     if (status === "authenticated") navigate(next, { replace: true });
-    else if (status === "anonymous" && needsSetup) navigate("/primeiro-acesso", { replace: true });
-  }, [status, needsSetup, next, navigate]);
+  }, [status, next, navigate]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -97,7 +97,7 @@ export function LoginPage() {
         </form>
 
         <p className={styles.hint}>
-          Sem conta nesta instalação? <Link to="/primeiro-acesso">Criar a primeira conta</Link>
+          Acesso somente por convite. Peça a um administrador para convidar você.
         </p>
       </section>
     </main>

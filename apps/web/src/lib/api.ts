@@ -181,15 +181,10 @@ export interface ApiKeyInfo {
 }
 
 export const api = {
-  authState: () => request<{ needsSetup: boolean }>("/api/auth/state"),
-
   me: () => request<{ user: AuthUser }>("/api/auth/me"),
 
   login: (input: { email: string; password: string }) =>
     request<{ user: AuthUser }>("/api/auth/login", jsonInit("POST", input)),
-
-  setup: (input: { email: string; name: string; password: string; confirmPassword: string }) =>
-    request<{ user: AuthUser }>("/api/auth/setup", jsonInit("POST", input)),
 
   logout: () => request<{ ok: boolean }>("/api/auth/logout", jsonInit("POST", {})),
 

@@ -1,8 +1,8 @@
 import type { Context, Next } from "hono";
 
 /**
- * Exige `Content-Type: application/json` nas rotas de escrita (design.md —
- * "Primeiro acesso e bloqueio de rotas"), reduzindo CSRF para além do
+ * Exige `Content-Type: application/json` nas rotas de escrita (specs/user-auth —
+ * "Proteção das rotas de API"), reduzindo CSRF para além do
  * `SameSite=Lax`. O upload de foto é multipart e fica de fora.
  *
  * Requisições sem corpo não são bloqueadas: `POST` de rota sem payload não

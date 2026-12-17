@@ -15,6 +15,7 @@
     "test": "bun test",
     "test:coverage": "bun test packages/core --coverage",
     "test:e2e": "playwright test",
+    "auth:create": "bun scripts/create-user.ts",
     "auth:reset": "bun scripts/reset-password.ts",
     "docs:shortcuts": "bun scripts/generate-shortcuts-doc.ts",
     "e2e:server": "bun run build && bun scripts/e2e-reset.ts && bun apps/server/src/index.ts",

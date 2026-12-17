@@ -4,7 +4,6 @@ import { cleanup, fireEvent, render, within, type RenderResult } from "@testing-
 import { MemoryRouter, Route, Routes } from "react-router";
 import { AuthProvider, RequireAuth } from "../src/features/auth/AuthContext";
 import { LoginPage } from "../src/features/auth/LoginPage";
-import { SetupPage } from "../src/features/auth/SetupPage";
 import { api, type AuthUser } from "../src/lib/api";
 import { json, stubFetch, unauthorized } from "./helpers/fetch";
 
@@ -52,7 +51,6 @@ function renderGuard(initialPath = "/"): RenderResult {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/primeiro-acesso" element={<SetupPage />} />
           <Route
             element={
               <RequireAuth>
@@ -79,7 +77,6 @@ function renderGuard(initialPath = "/"): RenderResult {
 describe("AuthProvider + RequireAuth", () => {
   it("libera a rota quando há sessão", async () => {
     restore = stubFetch((url) => {
-      if (url.includes("/api/auth/state")) return json({ needsSetup: false });
       if (url.includes("/api/auth/me")) return json({ user: USER });
       return undefined;
     });
@@ -92,7 +89,6 @@ describe("AuthProvider + RequireAuth", () => {
 
   it("manda para o login preservando a rota pretendida", async () => {
     restore = stubFetch((url) => {
-      if (url.includes("/api/auth/state")) return json({ needsSetup: false });
       if (url.includes("/api/auth/me")) return unauthorized();
       return undefined;
     });
@@ -103,26 +99,13 @@ describe("AuthProvider + RequireAuth", () => {
     expect(find(result, "conteudo-privado")).toBeNull();
   });
 
-  it("sem conta na instalação, manda para o primeiro acesso", async () => {
-    restore = stubFetch((url) => {
-      if (url.includes("/api/auth/state")) return json({ needsSetup: true });
-      if (url.includes("/api/auth/me")) return unauthorized();
-      return undefined;
-    });
-
-    const result = renderGuard("/");
-
-    await waitFound(result, "setup-name");
-    expect(find(result, "login-email")).toBeNull();
-  });
-
   it("mostra o carregando enquanto a sessão é resolvida", () => {
     const original = globalThis.fetch;
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const url =
         typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       if (url.includes("/api/auth/me")) return new Promise<Response>(() => undefined);
-      return json({ needsSetup: false });
+      return json({});
     }) as typeof globalThis.fetch;
     restore = () => {
       globalThis.fetch = original;
@@ -136,7 +119,6 @@ describe("AuthProvider + RequireAuth", () => {
 
   it("401 em chamada de dados limpa a sessão e volta ao login", async () => {
     restore = stubFetch((url) => {
-      if (url.includes("/api/auth/state")) return json({ needsSetup: false });
       if (url.includes("/api/auth/me")) return json({ user: USER });
       if (url.includes("/api/projects")) return unauthorized();
       return undefined;

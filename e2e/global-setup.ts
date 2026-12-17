@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { request, type APIRequestContext } from "@playwright/test";
@@ -6,10 +7,11 @@ import { request, type APIRequestContext } from "@playwright/test";
  * Prepara o E2E autenticado (specs/user-auth e user-profile).
  *
  * O `webServer` sobe antes do `globalSetup`, então dá para falar com a API:
- * cria a conta inicial (banco novo a cada execução) ou entra com a mesma
- * conta quando o servidor é reaproveitado, e grava o `storageState` que o
- * `playwright.config.ts` injeta em todos os testes — inclusive nas chamadas
- * do fixture `request`, que compartilha o cookie com o navegador.
+ * entra com a conta do E2E quando ela já existe ou a cria pela CLI local
+ * (`scripts/create-user.ts`, direto no banco do servidor — não há
+ * autocadastro), e grava o `storageState` que o `playwright.config.ts`
+ * injeta em todos os testes — inclusive nas chamadas do fixture `request`,
+ * que compartilha o cookie com o navegador.
  */
 
 const BASE_URL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3123";
@@ -38,27 +40,34 @@ export default async function globalSetup(): Promise<void> {
   try {
     await waitForHealth(context);
 
-    const state = await context.get("/api/auth/state");
-    const { needsSetup } = (await state.json()) as { needsSetup: boolean };
+    const login = await context.post("/api/auth/login", {
+      data: { email: EMAIL, password: PASSWORD },
+    });
 
-    if (needsSetup) {
-      const created = await context.post("/api/auth/setup", {
-        data: { email: EMAIL, name: "E2E", password: PASSWORD, confirmPassword: PASSWORD },
+    if (login.status() === 401) {
+      // Banco novo: a conta nasce pela CLI, no mesmo banco do `webServer`.
+      const created = spawnSync("bun", ["scripts/create-user.ts", EMAIL, "E2E", PASSWORD], {
+        cwd: process.cwd(),
+        env: { ...process.env, DATABASE_PATH: "data/e2e.db" },
+        encoding: "utf8",
       });
-      if (created.status() !== 201) {
-        throw new Error(`primeiro acesso falhou: ${created.status()} ${await created.text()}`);
+      if (created.status !== 0) {
+        throw new Error(`criação da conta do E2E falhou: ${created.stderr || created.stdout}`);
       }
-    } else {
-      const login = await context.post("/api/auth/login", {
+      const retry = await context.post("/api/auth/login", {
         data: { email: EMAIL, password: PASSWORD },
       });
-      if (login.status() !== 200) {
+      if (retry.status() !== 200) {
         throw new Error(
-          `não consegui entrar com a conta do E2E em ${BASE_URL} — ` +
-            `provavelmente há um servidor reaproveitado com outro banco. ` +
-            `Pare o servidor em :3123 e rode o E2E de novo.`,
+          `login do E2E falhou após criar a conta: ${retry.status()} ${await retry.text()}`,
         );
       }
+    } else if (login.status() !== 200) {
+      throw new Error(
+        `não consegui entrar com a conta do E2E em ${BASE_URL} — ` +
+          `provavelmente há um servidor reaproveitado com outro banco. ` +
+          `Pare o servidor em :3123 e rode o E2E de novo.`,
+      );
     }
 
     const storageState = await context.storageState();

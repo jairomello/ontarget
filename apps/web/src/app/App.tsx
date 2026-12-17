@@ -4,7 +4,6 @@ import { Shell } from "./Shell";
 import { AuthProvider, RequireAuth } from "../features/auth/AuthContext";
 import { LoginPage } from "../features/auth/LoginPage";
 import { OAuthAuthorizePage } from "../features/auth/OAuthAuthorizePage";
-import { SetupPage } from "../features/auth/SetupPage";
 import { AccountPage } from "../features/account/AccountPage";
 import { AdminPage } from "../features/admin/AdminPage";
 import { PortfolioPage } from "../features/portfolio/PortfolioPage";
@@ -20,7 +19,6 @@ export function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/primeiro-acesso" element={<SetupPage />} />
           {/* Consentimento OAuth do MCP: fora do Shell, com o fluxo do agente */}
           <Route path="/oauth/authorize" element={<OAuthAuthorizePage />} />
           <Route

@@ -4,8 +4,7 @@ import { cleanup, fireEvent, render, within, type RenderResult } from "@testing-
 import { MemoryRouter, Route, Routes } from "react-router";
 import { AuthProvider } from "../src/features/auth/AuthContext";
 import { LoginPage } from "../src/features/auth/LoginPage";
-import { SetupPage } from "../src/features/auth/SetupPage";
-import { json, sentBody, stubFetch, unauthorized } from "./helpers/fetch";
+import { json, stubFetch, unauthorized } from "./helpers/fetch";
 
 let restore: (() => void) | undefined;
 
@@ -21,7 +20,6 @@ function renderPage(path: string): RenderResult {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/primeiro-acesso" element={<SetupPage />} />
           <Route path="/" element={<div data-testid="home" />} />
           <Route path="/p/:projectId" element={<div data-testid="destino" />} />
         </Routes>
@@ -60,7 +58,6 @@ function submit(result: RenderResult): void {
 /** Estado com conta já criada e sessão expirada (fluxo normal de login). */
 function anonymousServer(): void {
   restore = stubFetch((url) => {
-    if (url.includes("/api/auth/state")) return json({ needsSetup: false });
     if (url.includes("/api/auth/me")) return unauthorized();
     if (url.includes("/api/auth/login")) return json({ user: { id: "u1" } });
     return undefined;
@@ -82,8 +79,7 @@ describe("LoginPage", () => {
 
   it("mostra a mensagem genérica do servidor para credencial errada", async () => {
     restore = stubFetch((url) => {
-      if (url.includes("/api/auth/state")) return json({ needsSetup: false });
-      if (url.includes("/api/auth/me")) return unauthorized();
+        if (url.includes("/api/auth/me")) return unauthorized();
       if (url.includes("/api/auth/login")) return unauthorized("E-mail ou senha incorretos");
       return undefined;
     });
@@ -101,8 +97,7 @@ describe("LoginPage", () => {
 
   it("entra e vai para a rota pedida em `next`", async () => {
     restore = stubFetch((url) => {
-      if (url.includes("/api/auth/state")) return json({ needsSetup: false });
-      if (url.includes("/api/auth/me")) return unauthorized();
+        if (url.includes("/api/auth/me")) return unauthorized();
       if (url.includes("/api/auth/login")) return json({ user: { id: "u1" } });
       return undefined;
     });
@@ -117,90 +112,14 @@ describe("LoginPage", () => {
     expect(await waitFound(result, "destino")).toBeTruthy();
   });
 
-  it("instalação sem conta manda direto para o primeiro acesso", async () => {
-    restore = stubFetch((url) => {
-      if (url.includes("/api/auth/state")) return json({ needsSetup: true });
-      if (url.includes("/api/auth/me")) return unauthorized();
-      return undefined;
-    });
-
+  it("não oferece autocadastro: acesso somente por convite", async () => {
+    anonymousServer();
     const result = renderPage("/login");
+    await waitFound(result, "login-email");
 
-    expect(await waitFound(result, "setup-name")).toBeTruthy();
-    expect(within(result.container).queryAllByTestId("login-email")).toHaveLength(0);
+    expect(within(result.container).queryAllByText("Criar a primeira conta")).toHaveLength(0);
+    expect(within(result.container).queryAllByRole("link")).toHaveLength(0);
+    expect(within(result.container).getByText(/somente por convite/i)).toBeTruthy();
   });
 });
 
-describe("SetupPage", () => {
-  it("recusa senha curta", async () => {
-    restore = stubFetch((url) => {
-      if (url.includes("/api/auth/state")) return json({ needsSetup: true });
-      if (url.includes("/api/auth/me")) return unauthorized();
-      return undefined;
-    });
-
-    const result = renderPage("/primeiro-acesso");
-    await waitFound(result, "setup-name");
-
-    fill(result, "setup-name", "Dono");
-    fill(result, "setup-email", "dono@exemplo.org");
-    fill(result, "setup-password", "curta");
-    fill(result, "setup-confirm", "curta");
-    submit(result);
-
-    expect(within(result.container).getByTestId("setup-error").textContent).toContain(
-      "no mínimo 10 caracteres",
-    );
-  });
-
-  it("recusa confirmação divergente", async () => {
-    restore = stubFetch((url) => {
-      if (url.includes("/api/auth/state")) return json({ needsSetup: true });
-      if (url.includes("/api/auth/me")) return unauthorized();
-      return undefined;
-    });
-
-    const result = renderPage("/primeiro-acesso");
-    await waitFound(result, "setup-name");
-
-    fill(result, "setup-name", "Dono");
-    fill(result, "setup-email", "dono@exemplo.org");
-    fill(result, "setup-password", "senha-bem-longa");
-    fill(result, "setup-confirm", "outra-senha-longa");
-    submit(result);
-
-    expect(within(result.container).getByTestId("setup-error").textContent).toContain(
-      "não confere",
-    );
-  });
-
-  it("cria a conta e entra", async () => {
-    let sentSetup: Record<string, unknown> = {};
-    restore = stubFetch((url, init) => {
-      if (url.includes("/api/auth/state")) return json({ needsSetup: true });
-      if (url.includes("/api/auth/me")) return unauthorized();
-      if (url.includes("/api/auth/setup")) {
-        sentSetup = sentBody(init);
-        return json({ user: { id: "u1" } }, 201);
-      }
-      return undefined;
-    });
-
-    const result = renderPage("/primeiro-acesso");
-    await waitFound(result, "setup-name");
-
-    fill(result, "setup-name", "Dono da Casa");
-    fill(result, "setup-email", "dono@exemplo.org");
-    fill(result, "setup-password", "senha-bem-longa");
-    fill(result, "setup-confirm", "senha-bem-longa");
-    submit(result);
-
-    expect(await waitFound(result, "home")).toBeTruthy();
-    expect(sentSetup).toMatchObject({
-      email: "dono@exemplo.org",
-      name: "Dono da Casa",
-      password: "senha-bem-longa",
-      confirmPassword: "senha-bem-longa",
-    });
-  });
-});

@@ -11,7 +11,7 @@ Produto de gerenciamento de projetos para a web, inspirado no **Microsoft Projec
 
 ## 1. Visão geral
 
-O **ontarget** é uma aplicação web executada localmente (runtime Bun + SQLite), com **contas locais** (primeiro acesso cria a conta; depois é só login por e-mail e senha), que reproduz a experiência de planejamento de projetos do MS Project 2010 — em especial o **Gantt Chart**, o **Task Sheet** e o agendamento controlado pelo usuário — mas com interface atual, sistema de design próprio e renderização de gráficos de alta qualidade.
+O **ontarget** é uma aplicação web executada localmente (runtime Bun + SQLite), com **contas locais por convite** (sem autocadastro: o administrador convida usuários ou provisiona com `bun run auth:create`; o acesso é login por e-mail e senha), que reproduz a experiência de planejamento de projetos do MS Project 2010 — em especial o **Gantt Chart**, o **Task Sheet** e o agendamento controlado pelo usuário — mas com interface atual, sistema de design próprio e renderização de gráficos de alta qualidade.
 
 O usuário mantém o domínio mental do MS Project (estrutura WBS, dependências, calendários, baselines, tracking), enquanto a aplicação elimina fricções antigas: nada de barras de ferramentas datadas, dialogs modais em excesso, ou exportações quebradas.
 
@@ -19,7 +19,7 @@ O usuário mantém o domínio mental do MS Project (estrutura WBS, dependências
 
 | Tema | Decisão |
 | --- | --- |
-| Autenticação | **Conta local**: o primeiro acesso cria a conta e a partir daí é login por e-mail e senha. Os projetos continuam compartilhados por instalação (sem dono por projeto). |
+| Autenticação | **Conta local por convite**: sem autocadastro — o administrador convida usuários (ou provisiona com `bun run auth:create`) e o acesso é login por e-mail e senha. Os projetos continuam compartilhados por instalação (sem dono por projeto). |
 | Projetos | **Múltiplos projetos + portfólio** (tela inicial listando todos, com resumo e progresso). |
 | Colaboração | Assíncrona via atribuição a recursos pré-cadastrados em equipes. **Sem** tempo real. |
 | Stack | JavaScript/TypeScript + React + CSS + Bun + SQLite. |

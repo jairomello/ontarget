@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Fluxos de entrada (specs/user-auth): primeiro acesso, bloqueio sem sessão,
- * senha errada, login e logout.
+ * Fluxos de entrada (specs/user-auth): bloqueio sem sessão, senha errada,
+ * login e logout. Não há autocadastro — o acesso é somente por convite.
  *
  * O `globalSetup` já criou a conta e gravou a sessão em `e2e/.auth/user.json`;
  * os casos abaixo desligam a sessão com `test.use` e criam a própria.
@@ -44,34 +44,12 @@ test.describe("sem sessão", () => {
     await expect(page.getByTestId("app-shell")).toBeVisible();
   });
 
-  test("sem conta na instalação o primeiro acesso é oferecido", async ({ page }) => {
-    // Banco real já tem a conta; isola a tela de primeiro acesso pelo estado.
-    await page.route("**/api/auth/state", (route) => route.fulfill({ json: { needsSetup: true } }));
-    await page.route("**/api/auth/me", (route) =>
-      route.fulfill({
-        status: 401,
-        json: { error: { code: "unauthorized", message: "Sessão inválida ou expirada" } },
-      }),
-    );
+  test("o login não oferece autocadastro", async ({ page }) => {
+    await page.goto("/login");
 
-    await page.goto("/");
-    await expect(page).toHaveURL(/\/primeiro-acesso/);
-    await expect(page.getByTestId("setup-name")).toBeVisible();
-
-    // Validação local antes de qualquer requisição.
-    await page.getByTestId("setup-name").fill("Dono");
-    await page.getByTestId("setup-email").fill(EMAIL);
-    await page.getByTestId("setup-password").fill("curta");
-    await page.getByTestId("setup-confirm").fill("curta");
-    await page.getByTestId("setup-submit").click();
-    await expect(page.getByTestId("setup-error")).toContainText("no mínimo 10 caracteres");
-
-    // Com dados válidos o servidor responde que a conta inicial já existe.
-    await page.getByTestId("setup-password").fill(PASSWORD);
-    await page.getByTestId("setup-confirm").fill(PASSWORD);
-    await page.getByTestId("setup-submit").click();
-    await expect(page.getByTestId("setup-error")).toContainText("já criada");
-    await expect(page).toHaveURL(/\/primeiro-acesso/);
+    await expect(page.getByText("Criar a primeira conta")).toHaveCount(0);
+    await expect(page.getByRole("link")).toHaveCount(0);
+    await expect(page.getByText(/somente por convite/i)).toBeVisible();
   });
 
   test("login cria sessão que volta a proteger as rotas", async ({ page }) => {

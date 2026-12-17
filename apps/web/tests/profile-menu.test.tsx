@@ -29,7 +29,6 @@ afterEach(() => {
 function renderMenu(options: { authenticated?: boolean; hasAvatar?: boolean } = {}): RenderResult {
   const authenticated = options.authenticated ?? true;
   restore = stubFetch((url) => {
-    if (url.includes("/api/auth/state")) return json({ needsSetup: false });
     if (url.includes("/api/auth/me")) {
       return authenticated
         ? json({ user: { ...USER, hasAvatar: options.hasAvatar ?? false } })
