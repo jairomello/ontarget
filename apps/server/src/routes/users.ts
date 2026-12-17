@@ -23,8 +23,11 @@ import { revokeOtherSessions } from "../services/sessions";
 /** Limite do arquivo de foto (specs/user-profile — "Foto com recorte"). */
 export const MAX_AVATAR_BYTES = 512 * 1024;
 
-/** Diretório padrão das fotos; sobrescrevível nos testes. */
-export const DEFAULT_AVATARS_DIR = path.join(REPO_ROOT, "data", "uploads", "avatars");
+/** Diretório padrão das fotos; sobrescrevível nos testes. Deriva do caminho
+ * do banco para cair no volume persistente em produção (`DATABASE_PATH=/data/…`
+ * → `/data/uploads/avatars`) e em `data/uploads/avatars` no desenvolvimento. */
+const DB_PATH = process.env.DATABASE_PATH ?? path.join(REPO_ROOT, "data", "ontarget.db");
+export const DEFAULT_AVATARS_DIR = path.join(path.dirname(DB_PATH), "uploads", "avatars");
 
 export interface UsersRoutesOptions {
   avatarsDir?: string;
