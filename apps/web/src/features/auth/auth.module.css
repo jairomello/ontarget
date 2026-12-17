@@ -1,103 +1,241 @@
 /* Tela de entrada: login (specs/user-auth). */
 
+.loading {
+  margin: var(--sp-6);
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
 .page {
   min-height: 100vh;
+  min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: var(--sp-5);
-  background: var(--bg-canvas);
+  padding: 4vw;
+  background:
+    radial-gradient(ellipse at 8% 0%, #7565fa, transparent 65%),
+    radial-gradient(ellipse at 95% 95%, #4d35ba, transparent 60%),
+    #231e69;
 }
 
 .card {
-  width: min(420px, 100%);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 50% 50%;
+  align-items: center;
+  width: min(1040px, 100%);
+  min-height: 600px;
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-3);
-  padding: var(--sp-6);
+  border-radius: 26px;
+  box-shadow: 0 32px 80px #10094566, 0 4px 16px #21156833;
+}
+
+.highlights {
+  align-self: stretch;
+  padding: 9% 14% 160px 11%;
+  color: white;
+  position: relative;
+}
+
+.highlights::before {
+  content: "";
+  position: absolute;
+  inset: 0 -4% 0 0;
+  z-index: -1;
+  background: radial-gradient(ellipse at 95% 0%, #8564fc, transparent 65%),
+    linear-gradient(145deg, #5545e5, #302299);
+  clip-path: ellipse(100% 90% at 0% 23%);
+  animation: reveal 900ms var(--ease-out);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
-  font-weight: 600;
-  color: var(--fg-default);
+  gap: 9px;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  margin-bottom: 17%;
 }
 
-.brandMark {
-  display: inline-flex;
-  color: var(--accent);
+/* As mensagens ocupam a mesma célula para manter o formulário no lugar. */
+.messages { display: grid; }
+
+.message[aria-hidden="true"] {
+  visibility: hidden;
+  animation: none;
+}
+
+.message {
+  grid-area: 1 / 1;
+  animation: enter 550ms var(--ease-out);
+  min-height: 218px;
+}
+
+.message h2 {
+  margin: 0;
+  font-size: clamp(38px, 4.4vw, 56px);
+  line-height: 1.04;
+  max-width: 12ch;
+  text-wrap: balance;
+  letter-spacing: -0.05em;
+}
+
+.message p {
+  max-width: 35ch;
+  font-size: 16px;
+  line-height: 1.55;
+  color: #f1eeff;
+  margin: 20px 0 0;
+}
+
+.controls, .controls button {
+  display: flex;
+  align-items: center;
+}
+
+.controls button {
+  justify-content: center;
+  width: 26px;
+  height: 34px;
+  outline-color: white;
+}
+
+.controls button[aria-pressed]::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: #ffffff80;
+  border-radius: 8px;
+  transition: width 250ms;
+}
+
+.controls button[aria-pressed="true"]::before {
+  width: 24px;
+  background: white;
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.art span {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 22%, #ffffff80, transparent 18%),
+    radial-gradient(circle at 36% 30%, #ad9aff, #7358f5 34%, #4330c7 60%, #291984 75%, #7966ff);
+  box-shadow: inset -5px -7px 14px #9c85ff70, 5px 13px 20px #26167a40;
+  animation: enter 900ms var(--ease-out);
+}
+
+.art span:first-child {
+  width: 25%;
+  left: -10%;
+  bottom: -25%;
+}
+
+.art span:last-child {
+  width: 12%;
+  right: -6%;
+  bottom: -9%;
+}
+
+.login {
+  width: 70%;
+  justify-self: center;
+  padding: 52px 0;
+  animation: enter 700ms var(--ease-out);
 }
 
 .title {
-  margin: var(--sp-4) 0 var(--sp-1);
-  font-size: var(--text-xl);
-  color: var(--fg-default);
+  margin: 0;
+  font-size: 34px;
+  letter-spacing: -0.045em;
+  line-height: 1.2;
 }
 
 .hint {
-  margin: 0 0 var(--sp-5);
-  font-size: var(--text-sm);
+  margin: 8px 0 30px;
   color: var(--fg-muted);
+  font-size: 14px;
 }
 
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
+.hint:last-child {
+  margin: 24px auto 0;
+  max-width: 32ch;
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
+.form, .field {
+  display: grid;
+  gap: 18px;
 }
 
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-1);
-  font-size: var(--text-sm);
+  gap: 7px;
   font-weight: 600;
-  color: var(--fg-default);
+}
+
+.input, .submit {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-lg);
 }
 
 .input {
-  height: var(--control-height);
-  padding: 0 var(--sp-3);
+  padding: 0 14px;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
   background: var(--bg-surface-2);
-  color: var(--fg-default);
-  font: inherit;
   font-weight: 400;
 }
 
-.input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.error {
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 400;
-  color: var(--danger);
-}
+.input::placeholder { color: var(--fg-subtle); }
+.error { margin: 0; color: var(--danger); }
 
 .submit {
-  height: var(--control-height);
-  border: 0;
-  border-radius: var(--radius-sm);
+  margin-top: 6px;
   background: var(--accent);
   color: var(--accent-fg);
-  font: inherit;
   font-weight: 600;
-  cursor: pointer;
 }
 
-.submit:disabled {
-  opacity: 0.6;
-  cursor: progress;
+.submit:hover { filter: brightness(0.94); }
+.submit:disabled { opacity: 0.6; cursor: progress; }
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(16px); }
 }
 
-.loading {
-  margin: var(--sp-6);
-  color: var(--fg-muted);
-  font-size: var(--text-sm);
+@keyframes reveal {
+  from { clip-path: ellipse(30% 25% at 0% 23%); }
+}
+
+@media (max-width: 800px) {
+  .card { grid-template-columns: 100%; min-height: 0; max-width: 480px; border-radius: 20px; }
+  .highlights { padding: 24px 7% 28px; }
+  .highlights::before { inset: 0; clip-path: ellipse(125% 100% at 12% 0%); }
+  .brand { margin-bottom: 20px; font-size: 20px; }
+  .brand svg { width: 24px; height: 24px; }
+  .message { min-height: 110px; }
+  .message h2 { max-width: none; font-size: 26px; }
+  .message p { margin-top: 10px; font-size: 14px; }
+  .art span:first-child { display: none; }
+  .login { width: 86%; padding: 18px 0 26px; }
+  .title { font-size: 27px; }
+  .hint { margin-bottom: 20px; }
+  .input { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card *, .card .art span, .card *::before, .controls button[aria-pressed]::before { animation: none; transition: none; }
 }
