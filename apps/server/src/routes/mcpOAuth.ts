@@ -21,6 +21,7 @@ import {
 } from "../services/mcpOAuth";
 import { getProjectRow } from "../services/projects";
 import { SESSION_COOKIE, resolveSession } from "../services/sessions";
+import { publicOrigin } from "../publicOrigin";
 
 /**
  * Authorization Server do MCP (specs/mcp-oauth): OAuth 2.1 com PKCE S256,
@@ -35,8 +36,7 @@ function badRequest(message: string) {
 
 /** Base absoluta a partir da requisição (origem + caminho montado). */
 function baseUrlOf(c: Context): string {
-  const url = new URL(c.req.url);
-  return url.origin;
+  return publicOrigin(c);
 }
 
 function redirectTo(uri: string, params: Record<string, string>): string {

@@ -13,6 +13,7 @@ import {
 import { registerReadTools, type McpContext } from "../services/mcpTools";
 import { registerWriteTools } from "../services/mcpWriteTools";
 import { roleOf } from "../services/sharing";
+import { publicOrigin } from "../publicOrigin";
 
 /**
  * Endpoint MCP (specs/mcp): Streamable HTTP stateless hospedado no próprio
@@ -22,7 +23,7 @@ import { roleOf } from "../services/sharing";
  */
 
 function unauthorized(c: Context, resourcePath: string): Response {
-  const base = new URL(c.req.url).origin;
+  const base = publicOrigin(c);
   return c.json(
     { error: { code: "unauthorized", message: "Token OAuth ausente ou inválido" } },
     401,
@@ -52,7 +53,7 @@ function principalFor(
     return unauthorized(c, routeProjectId ? `mcp/projects/${routeProjectId}` : "mcp");
   }
 
-  const base = new URL(c.req.url).origin;
+  const base = publicOrigin(c);
   // audiência (RFC 8707): o token do projeto só serve naquele projeto; o
   // token geral serve como recurso pai em qualquer rota
   const routeResource = routeProjectId
