@@ -24,7 +24,7 @@ test("ribbon Integrações mostra a URL travada do projeto", async ({ page, requ
   expect(url).toContain(`/mcp/projects/${project.id}`);
 
   // snippets com a URL certa e botões de copiar
-  await expect(dialog.getByTestId("mcp-snippet-claude")).toContainText(
+  await expect(dialog.getByTestId("mcp-snippet-opencode")).toContainText(
     `/mcp/projects/${project.id}`,
   );
   await dialog.getByTestId("mcp-copy-url").click();

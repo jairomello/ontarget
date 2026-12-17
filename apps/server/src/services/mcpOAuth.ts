@@ -98,7 +98,7 @@ export function isAllowedRedirectUri(uri: string): boolean {
     if (url.protocol === "http:") {
       return ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
     }
-    // app nativo (ex.: claude://...) — sempre com host/path válidos do URL
+    // app nativo (ex.: meuapp://...) — sempre com host/path válidos do URL
     return url.protocol.length > 2;
   } catch {
     return false;

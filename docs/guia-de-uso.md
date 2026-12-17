@@ -115,8 +115,8 @@ para a área de transferência.
   gerenciar o acesso são só do dono; leitores não escrevem.
 
 - **Integrações (MCP)**: na aba **MCP** → **Conectar agente**, a URL do MCP
-  daquele projeto (restrita a ele) com instruções prontas para Claude Code,
-  OpenCode, Codex e config genérica. No perfil → **Conexões MCP**, a conexão
+  daquele projeto (restrita a ele) com instruções prontas para OpenCode e
+  config genérica. No perfil → **Conexões MCP**, a conexão
   ampla (portfólio e todos os projetos), a lista de conexões OAuth ativas e o
   botão de revogar. A autenticação é OAuth: na primeira chamada o agente abre
   o navegador para você aprovar.

@@ -50,7 +50,7 @@ export function McpConnectionsSection() {
     <section className={styles.section} aria-labelledby="conta-mcp" data-testid="mcp-connections">
       <h2 id="conta-mcp">Conexões MCP</h2>
       <p className={styles.sectionHint}>
-        Conecte agentes (Claude Code, OpenCode, Codex…) por OAuth. A conexão abaixo é ampla —
+        Conecte agentes (OpenCode…) por OAuth. A conexão abaixo é ampla —
         portfólio e todos os seus projetos; dentro de um projeto, use o menu{" "}
         <strong>Integrações</strong> para uma conexão restrita a ele.
       </p>

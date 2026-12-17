@@ -43,7 +43,7 @@ not exist for you. A full admin console manages users, roles and access.
 
 ontarget exposes its full product surface to AI agents through an **MCP server with
 real OAuth 2.1** (PKCE S256, dynamic client registration, consent screen, rotating
-refresh tokens, revocation). Point Claude Code, OpenCode or Codex at it and approve
+refresh tokens, revocation). Point OpenCode at it and approve
 once in the browser:
 
 - **Project-scoped connection** — the agent lives inside a single project,

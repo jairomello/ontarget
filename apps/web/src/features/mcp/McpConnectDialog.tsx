@@ -21,11 +21,6 @@ const SNIPPETS: Snippet[] = [
       JSON.stringify({ mcpServers: { ontarget: { type: "http", url } } }, null, 2),
   },
   {
-    id: "claude",
-    label: "Claude Code",
-    body: (url) => `claude mcp add --transport http ontarget ${url}`,
-  },
-  {
     id: "opencode",
     label: "OpenCode",
     body: (url) =>
@@ -34,11 +29,6 @@ const SNIPPETS: Snippet[] = [
         null,
         2,
       ),
-  },
-  {
-    id: "codex",
-    label: "Codex (~/.codex/config.toml)",
-    body: (url) => `[mcp_servers.ontarget]\nurl = "${url}"`,
   },
 ];
 
