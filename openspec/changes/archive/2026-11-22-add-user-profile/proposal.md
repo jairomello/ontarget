@@ -5,9 +5,8 @@
 O ontarget nasceu como aplicação local de usuário único, sem identidade: tema e densidade
 vivem só no `localStorage` e não há como distinguir quem opera o app. Isso impede três coisas
 que já são pedidas na prática — proteger o acesso com senha, manter preferências que
-acompanhem a conta e emitir credenciais para agentes externos (MCP). O azyboard já resolve
-esse conjunto com um menu de perfil no canto direito; esta change traz o mesmo padrão para o
-ontarget, adaptado a uma instalação local.
+acompanhem a conta e emitir credenciais para agentes externos (MCP). Esta change traz o padrão
+de menu de perfil no canto direito para o ontarget, adaptado a uma instalação local.
 
 ## What Changes
 

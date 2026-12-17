@@ -48,7 +48,7 @@ memória** (perde o login a cada reinício do processo).
 `argon2` nativos. Política: mínimo 10 caracteres, confirmação obrigatória, comparação com a
 senha atual na troca. Troca revoga as outras sessões (`DELETE ... WHERE user_id = ? AND id <> ?`).
 
-Alternativa descartada: `bcrypt` como no azyboard — exigiria dependência nativa sem ganho.
+Alternativa descartada: `bcrypt` — exigiria dependência nativa sem ganho.
 
 ### Primeiro acesso e bloqueio de rotas
 
@@ -73,7 +73,7 @@ mantém as specs de persistência intactas; propriedade por projeto fica para um
 
 `api_keys(id, user_id, name, key_hash, created_at, last_used_at, revoked_at)`.
 Valor = `ont_` + base64url(32 bytes). Como a chave já tem 256 bits de entropia, SHA-256 basta
-(mesma escolha do azyboard); Argon2 fica só para senhas. `verifyApiKey(raw)` devolve o usuário
+(entropia alta dispensa hash lento); Argon2 fica só para senhas. `verifyApiKey(raw)` devolve o usuário
 dono, atualiza `last_used_at` e recusa revogadas/desconhecidas de forma indistinguível.
 O `authMiddleware` **não** aceita chave de API nas rotas humanas — só a função de verificação
 é compartilhada, para o futuro endpoint MCP. Nome da chave é validado (1–100 caracteres).
