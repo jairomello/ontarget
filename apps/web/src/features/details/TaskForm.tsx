@@ -6,7 +6,9 @@ import { assignResource, setAssignmentPercent } from "../shared/assignments";
 import { useComputedStore } from "../../store/computedStore";
 import { useDomainStore } from "../../store/domainStore";
 import { useUiStore } from "../../store/uiStore";
+import { useAuth } from "../auth/AuthContext";
 import type { Task } from "../../store/types";
+import { CommentsSection } from "./CommentsSection";
 import styles from "./TaskForm.module.css";
 
 const CONSTRAINTS = [
@@ -27,6 +29,40 @@ const TASK_TYPES = [
   { value: "fixed_units", label: "Unidades fixas" },
 ];
 
+/** Cabeçalho de seção colapsável com chevron. */
+function SectionToggle({
+  label,
+  sectionKey,
+  collapsed,
+  onToggle,
+}: {
+  label: string;
+  sectionKey: string;
+  collapsed: boolean;
+  onToggle: (key: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={styles.sectionToggle}
+      aria-expanded={!collapsed}
+      onClick={() => onToggle(sectionKey)}
+    >
+      <svg
+        className={`${styles.chevron} ${collapsed ? "" : styles.chevronOpen}`}
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
+        <path d="M6 4l4 4-4 4" />
+      </svg>
+      {label}
+    </button>
+  );
+}
+
 /**
  * Formulário de detalhes da tarefa (specs/task-sheet — "Formulário sob
  * demanda"). Abre apenas quando o usuário pede (`F4`, botão `Detalhes`);
@@ -36,6 +72,7 @@ export function TaskForm() {
   const open = useUiStore((state) => state.panels.details);
   const setPanel = useUiStore((state) => state.setPanel);
   const activeRow = useUiStore((state) => state.selection.activeRow);
+  const { user } = useAuth();
   const tasks = useDomainStore((state) => state.tasks);
   const calendars = useDomainStore((state) => state.calendars);
   const resources = useDomainStore((state) => state.resources);
@@ -44,6 +81,19 @@ export function TaskForm() {
   const previousFocus = useRef<HTMLElement | null>(null);
   const [predError, setPredError] = useState<string | null>(null);
   const [assignError, setAssignError] = useState<string | null>(null);
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+
+  const toggleSection = (key: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  const expandAll = () => setCollapsed(new Set());
+  const collapseAll = () =>
+    setCollapsed(new Set(["datas", "agendamento", "recursos", "inspetor", "notas", "comentarios"]));
 
   const task: Task | undefined = activeRow ? tasks[activeRow] : undefined;
 
@@ -102,6 +152,34 @@ export function TaskForm() {
             {task ? task.name : "Nenhuma tarefa selecionada"}
           </strong>
         </div>
+        {task && (
+          <div className={styles.headerActions}>
+            <button
+              type="button"
+              className={styles.headerAction}
+              data-testid="form-expand-all"
+              aria-label="Expandir todas as seções"
+              title="Expandir tudo"
+              onClick={expandAll}
+            >
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M4 6l4-4 4 4M4 10l4 4 4-4" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className={styles.headerAction}
+              data-testid="form-collapse-all"
+              aria-label="Recolher todas as seções"
+              title="Recolher tudo"
+              onClick={collapseAll}
+            >
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M4 2l4 4 4-4M4 14l4-4 4 4" />
+              </svg>
+            </button>
+          </div>
+        )}
         <button
           type="button"
           className={styles.close}
@@ -149,7 +227,9 @@ export function TaskForm() {
           </section>
 
           <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Datas</h3>
+            <SectionToggle label="Datas" sectionKey="datas" collapsed={collapsed.has("datas")} onToggle={toggleSection} />
+            {!collapsed.has("datas") && (
+            <div className={styles.sectionBody}>
 
             <label className={styles.field}>
               <span>Início</span>
@@ -200,10 +280,14 @@ export function TaskForm() {
                 onChange={(event) => update({ deadline: parseDate(event.target.value) })}
               />
             </label>
+            </div>
+            )}
           </section>
 
           <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Agendamento</h3>
+            <SectionToggle label="Agendamento" sectionKey="agendamento" collapsed={collapsed.has("agendamento")} onToggle={toggleSection} />
+            {!collapsed.has("agendamento") && (
+            <div className={styles.sectionBody}>
 
             <label className={styles.field}>
               <span>Modo</span>
@@ -300,10 +384,14 @@ export function TaskForm() {
                 }}
               />
             </label>
+            </div>
+            )}
           </section>
 
           <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Recursos</h3>
+            <SectionToggle label="Recursos" sectionKey="recursos" collapsed={collapsed.has("recursos")} onToggle={toggleSection} />
+            {!collapsed.has("recursos") && (
+            <div className={styles.sectionBody}>
 
             {taskAssignments.length === 0 ? (
               <p className={styles.inspectorEmpty} data-testid="assignments-empty">
@@ -384,10 +472,14 @@ export function TaskForm() {
                 {assignError}
               </span>
             )}
+            </div>
+            )}
           </section>
 
           <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Inspetor de tarefas</h3>
+            <SectionToggle label="Inspetor de tarefas" sectionKey="inspetor" collapsed={collapsed.has("inspetor")} onToggle={toggleSection} />
+            {!collapsed.has("inspetor") && (
+            <div className={styles.sectionBody}>
 
             {reason ? (
               <p className={styles.inspectorReason} data-testid="inspector-reason">
@@ -451,10 +543,14 @@ export function TaskForm() {
                 </ul>
               )}
             </div>
+            </div>
+            )}
           </section>
 
           <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>Notas</h3>
+            <SectionToggle label="Notas" sectionKey="notas" collapsed={collapsed.has("notas")} onToggle={toggleSection} />
+            {!collapsed.has("notas") && (
+            <div className={styles.sectionBody}>
             <textarea
               className={styles.notes}
               data-testid="form-notes"
@@ -463,6 +559,24 @@ export function TaskForm() {
               placeholder="Observações sobre esta tarefa…"
               onChange={(event) => update({ notes: event.target.value })}
             />
+            </div>
+            )}
+          </section>
+
+          <section className={styles.section}>
+            <SectionToggle label="Comentários" sectionKey="comentarios" collapsed={collapsed.has("comentarios")} onToggle={toggleSection} />
+            {!collapsed.has("comentarios") && (
+            <div className={styles.sectionBody}>
+              {user && (
+                <CommentsSection
+                  projectId={task.projectId}
+                  taskId={task.id}
+                  currentUserId={user.id}
+                  isAdmin={user.role === "admin"}
+                />
+              )}
+            </div>
+            )}
           </section>
         </div>
       )}

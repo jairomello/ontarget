@@ -13,6 +13,7 @@ import { mcpRoutes } from "./routes/mcp";
 import { mcpOAuthRoutes } from "./routes/mcpOAuth";
 import { usersRoutes } from "./routes/users";
 import { projectsRoutes } from "./routes/projects";
+import { commentsRoutes } from "./routes/comments";
 
 /** Build do client servido pelo servidor em produção (SPA). */
 export const WEB_DIST = path.resolve(import.meta.dir, "../../web/dist");
@@ -58,6 +59,7 @@ export function createApp(options: AppOptions = {}) {
   secured.use("*", authMiddleware({ getDb }));
   secured.use("*", jsonBodyMiddleware);
   secured.route("/projects", projectsRoutes(getDb));
+  secured.route("/projects/:projectId/tasks/:taskId/comments", commentsRoutes(getDb));
   secured.route("/users/me", usersRoutes(getDb, { avatarsDir: options.avatarsDir }));
   secured.route("/api-keys", apiKeysRoutes(getDb));
   secured.route("/admin", adminRoutes(getDb));

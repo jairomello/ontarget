@@ -207,3 +207,26 @@ export interface ProjectData {
   customFieldValues?: CustomFieldValue[];
   libraryItems?: LibraryItem[];
 }
+
+/** Comentário em tarefa (specs/task-comments). */
+export interface TaskComment {
+  id: string;
+  taskId: string;
+  parentId: string | null;
+  body: string;
+  createdAt: number;
+  updatedAt: number;
+  editedAt: number | null;
+  author: { id: string; name: string } | null;
+  likesCount: number;
+  likedByMe: boolean;
+  replyCount?: number;
+  likes?: string[];
+}
+
+/** Resumo de comentários de uma tarefa. */
+export interface CommentSummary {
+  commentsCount: number;
+  repliesCount: number;
+  likesCount: number;
+}

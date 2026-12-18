@@ -547,6 +547,54 @@ export const oauthTokens = sqliteTable(
   (t) => [index("ix_oauth_tokens_grant").on(t.grantId)],
 );
 
+/* -------------------------------------------------------------------------- */
+/* Comentários em tarefas (specs/task-comments)                                */
+/* -------------------------------------------------------------------------- */
+
+export const taskComments = sqliteTable(
+  "task_comments",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    taskId: text("task_id")
+      .notNull()
+      .references(() => tasks.id, { onDelete: "cascade" }),
+    /** Auto-referência: NULL para comentários raiz; aponta para a raiz nas respostas. */
+    parentId: text("parent_id"),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: ts("created_at"),
+    updatedAt: ts("updated_at"),
+    editedAt: optTs("edited_at"),
+  },
+  (t) => [
+    index("ix_task_comments_task").on(t.taskId, t.parentId, t.createdAt),
+    index("ix_task_comments_project").on(t.projectId),
+  ],
+);
+
+export const taskCommentLikes = sqliteTable(
+  "task_comment_likes",
+  {
+    id: text("id").primaryKey(),
+    commentId: text("comment_id")
+      .notNull()
+      .references(() => taskComments.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: ts("created_at"),
+  },
+  (t) => [
+    uniqueIndex("ux_task_comment_likes").on(t.commentId, t.userId),
+    index("ix_task_comment_likes_comment").on(t.commentId),
+  ],
+);
+
 export type Project = typeof projects.$inferSelect;
 export type NewProject = typeof projects.$inferInsert;
 export type Task = typeof tasks.$inferSelect;
@@ -565,3 +613,6 @@ export type ChangeLogEntry = typeof changeLog.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type ApiKeyRow = typeof apiKeys.$inferSelect;
+export type TaskComment = typeof taskComments.$inferSelect;
+export type NewTaskComment = typeof taskComments.$inferInsert;
+export type TaskCommentLike = typeof taskCommentLikes.$inferSelect;

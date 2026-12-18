@@ -8,11 +8,13 @@ import type {
   BaselineValue,
   Calendar,
   CalendarException,
+  CommentSummary,
   CustomField,
   CustomFieldValue,
   LibraryItem,
   Resource,
   Task,
+  TaskComment,
   TaskLink,
   Team,
 } from "../store/types";
@@ -361,6 +363,48 @@ export const api = {
     request<{ upserted: Record<string, number>; deleted: Record<string, number> }>(
       `/api/projects/${encodeURIComponent(id)}/import`,
       jsonInit("POST", payload),
+    ),
+
+  /* --- comentários em tarefas (specs/task-comments) --------------------- */
+
+  listComments: (projectId: string, taskId: string, page = 1, limit = 20) =>
+    request<{ data: TaskComment[]; total: number; page: number; limit: number; summary: CommentSummary }>(
+      `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/comments?page=${page}&limit=${limit}`,
+    ),
+
+  listCommentReplies: (projectId: string, taskId: string, commentId: string) =>
+    request<{ data: TaskComment[] }>(
+      `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/comments/${encodeURIComponent(commentId)}/replies`,
+    ),
+
+  createComment: (projectId: string, taskId: string, input: { body: string; parentId?: string | null }) =>
+    request<{ comment: TaskComment }>(
+      `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/comments`,
+      jsonInit("POST", input),
+    ),
+
+  updateComment: (projectId: string, taskId: string, commentId: string, body: string) =>
+    request<{ comment: TaskComment }>(
+      `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/comments/${encodeURIComponent(commentId)}`,
+      jsonInit("PATCH", { body }),
+    ),
+
+  deleteComment: (projectId: string, taskId: string, commentId: string) =>
+    request<{ ok: boolean }>(
+      `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/comments/${encodeURIComponent(commentId)}`,
+      { method: "DELETE" },
+    ),
+
+  likeComment: (projectId: string, taskId: string, commentId: string) =>
+    request<{ commentId: string; likesCount: number; likedByMe: boolean; likes: string[] }>(
+      `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/comments/${encodeURIComponent(commentId)}/like`,
+      { method: "PUT" },
+    ),
+
+  unlikeComment: (projectId: string, taskId: string, commentId: string) =>
+    request<{ commentId: string; likesCount: number; likedByMe: boolean; likes: string[] }>(
+      `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/comments/${encodeURIComponent(commentId)}/like`,
+      { method: "DELETE" },
     ),
 };
 
