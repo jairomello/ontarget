@@ -45,10 +45,12 @@ export function WorkspacePage() {
   useSchedule(projectId);
   const activeView = useUiStore((state) => state.activeView);
   const sheetWidth = useUiStore((state) => state.sheetWidth);
+  const detailsWidth = useUiStore((state) => state.panels.detailsWidth);
 
   const workspaceRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLElement>(null);
   const [splitting, setSplitting] = useState(false);
+  const [detailsSplitting, setDetailsSplitting] = useState(false);
 
   /** Limita a largura ao espaço que sobra para o Gantt. */
   const clampSheetWidth = useCallback((width: number): number => {
@@ -122,6 +124,42 @@ export function WorkspacePage() {
   /** Duplo clique devolve a divisão automática (44% / minmax do CSS). */
   const resetSplitter = useCallback(() => {
     useUiStore.getState().setSheetWidth(0, true);
+  }, []);
+
+  /** Limita a cortina de detalhes: mín. 280px, máx. 50% da largura da tela. */
+  const clampDetailsWidth = useCallback((width: number): number => {
+    const max = Math.round(window.innerWidth * 0.5);
+    return Math.round(Math.min(max, Math.max(280, width)));
+  }, []);
+
+  const beginDetailsSplitterDrag = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      event.preventDefault();
+      const startX = event.clientX;
+      const startWidth = detailsWidth;
+      const set = useUiStore.getState().setPanel;
+      setDetailsSplitting(true);
+      set("detailsWidth", clampDetailsWidth(startWidth));
+
+      const onMove = (move: PointerEvent) => {
+        // arrastar para a esquerda aumenta a cortina
+        set("detailsWidth", clampDetailsWidth(startWidth + (startX - move.clientX)));
+      };
+      const onUp = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        setDetailsSplitting(false);
+        useUiStore.getState().setPanel("detailsWidth", useUiStore.getState().panels.detailsWidth);
+      };
+
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+    },
+    [clampDetailsWidth, detailsWidth],
+  );
+
+  const resetDetailsSplitter = useCallback(() => {
+    useUiStore.getState().setPanel("detailsWidth", 360);
   }, []);
 
   const load = useCallback(async () => {
@@ -229,9 +267,10 @@ export function WorkspacePage() {
       data-view={activeView}
       ref={workspaceRef}
       style={
-        sheetWidth > 0
-          ? ({ "--sheet-width": `${sheetWidth}px` } as CSSProperties)
-          : undefined
+        {
+          ...(sheetWidth > 0 ? { "--sheet-width": `${sheetWidth}px` } : {}),
+          ...(detailsOpen ? { "--details-width": `${detailsWidth}px` } : {}),
+        } as CSSProperties
       }
     >
       {timelineOpen && <Timeline />}
@@ -269,6 +308,26 @@ export function WorkspacePage() {
             onKeyDown={onSplitterKeyDown}
           />
         </section>
+      )}
+
+      {detailsOpen && (
+        <div
+          className={
+            detailsSplitting
+              ? `${styles.detailsSplitter} ${styles.detailsSplitterActive}`
+              : styles.detailsSplitter
+          }
+          data-testid="details-splitter"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Redimensionar a cortina de detalhes"
+          aria-valuenow={Math.round(detailsWidth)}
+          aria-valuemin={280}
+          aria-valuemax={Math.round(window.innerWidth * 0.5)}
+          tabIndex={0}
+          onPointerDown={beginDetailsSplitterDrag}
+          onDoubleClick={resetDetailsSplitter}
+        />
       )}
 
       <TaskForm />
